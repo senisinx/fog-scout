@@ -53,7 +53,7 @@ TOGETHER = {
     "st.more.rec_instant": ("st.more.rec_instant", tuple(f"st.more.rec_clip_{k}" for k in ("dbd", "other"))),    # voices: never by "back"
 }
 # what does nothing (and is greyed out) without the switch above it: not counted while that one is off, and it goes back with it
-NEEDS = {"st.more.rec_game": "st.more.rec_window", "st.more.rec_overlay": "st.more.rec_window"}
+NEEDS = {"st.more.rec_overlay": "st.more.rec_window"}
 NOTIFY = ("st.lobby_notify", "st.lobby_remind", "st.bp_cap_notify", "st.banner_missed_notify", "st.session_notify",
           "st.official_remind", "st.more.off_notify")
 TRACKS = {"pc": N_("PC-Ton"), "dbd": N_("DBD"), "desktop": N_("Übriger PC-Ton"), "discord": N_("Discord"), "mic": N_("Mikrofon"),
@@ -78,8 +78,6 @@ def default_on(key: str) -> bool:
         return key[len("st.more.rec_ov_"):] not in DEFAULTS["rec_overlay_off"]
     if key.startswith("st.more.rec_clip_") and key != "st.more.rec_clip_notify":
         return key[len("st.more.rec_clip_"):] in DEFAULTS["rec_clip_sources"]
-    if key == "st.more.rec_game":
-        return DEFAULTS["rec_capture"] == "game"
     return bool(DEFAULTS[CHECKS[key]]) if CHECKS[key] else False
 
 
@@ -189,7 +187,7 @@ def changes(app, states) -> list:
             first = DEFAULTS["scans_per_second"]
             if round(float(state.get("value", first))) != round(first):
                 got = (str(round(first)), _("{n} pro Sekunde", n=round(float(state["value"]))), [("act", (rid, round(first)))])
-        elif rid in CHECKS or rid == "st.more.rec_game":
+        elif rid in CHECKS:
             now, first = bool(state.get("value")), default_on(rid)
             if now != first and (state.get("enabled", True) or now):
                 got = (_on_off(first), _on_off(now), [("act", (rid, first))])

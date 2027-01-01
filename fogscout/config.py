@@ -281,7 +281,6 @@ DEFAULTS = {
     "rec_scene_lobby": "",
     "rec_scene_match": "",
     "rec_window": False,                # 1.8.41: our window capture of DBD in OBS instead of the monitor
-    "rec_capture": "window",            # 1.11.7: … through OBS's window capture or its game capture ("game")
     "rec_overlay": False,               # 1.8.89: our overlay as an image source over that window capture
     "rec_overlay_off": ["loadouts"],    # 1.57.178: elements left out of that picture (SettingsTab.OVERLAY_FEED's names)
     "rec_merge": False,                 # 1.4.2: pre-roll + round → one file (1.5.5: off – played too fast at the user's PC)
@@ -295,6 +294,7 @@ DEFAULTS = {
     "rec_clips_rel": "",
     "rec_clips_folder": "",
     "rec_clips_was": [],
+    "rec_own_was": [],                  # the recording folders of before (as rec_farming_was): parts of a recording may be left there
     "rec_early": True,                  # 1.6: start at the end of the loading screen (spawn), the banner names it
     "rec_instant": True,                # 1.6: F8 also saves the last seconds of the replay buffer as a clip
     "rec_clip_s": 30,
@@ -514,7 +514,7 @@ OWN_KEYS = ("rec_source", "rec_own_told", "rec_own_pc", "rec_own_discord", "rec_
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
 LOCAL_KEYS = ("rounds_deleted", "rec_own_mic_id", "rec_own_mic_name", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
               "preset_last", "rec_volume", "rec_rel", "rec_folder", "rec_password", "spotify_token", "seen_version",
-              "rec_farming_volume", "rec_farming_rel", "rec_farming_folder", "rec_farming_was",
+              "rec_farming_volume", "rec_farming_rel", "rec_farming_folder", "rec_farming_was", "rec_own_was",
               "rec_clips_volume", "rec_clips_rel", "rec_clips_folder", "rec_clips_was",
               "youtube_client_id", "youtube_client_secret", "youtube_token", "youtube_queue", "youtube_quota", "shots_folder",
               "editor_layout", "claude_key", "openai_key", "openai_spent", "openai_told",
@@ -754,6 +754,7 @@ def _load(raw, fixed: list | None = None) -> dict:
         (data.get("overlay") or {}).pop(key, None)
     for key in ("discord_on", "discord_client_id", "discord_killer", "discord_lobby"):   # 1.57.186: no Discord status
         data.pop(key, None)
+    data.pop("rec_capture", None)                   # 1.65: OBS's game capture cannot be chosen any more
     data.pop("show_connection", None)               # 1.57.196 (Saru: "Verbunden mit zeigt nur noch Global"): gone
     (data.get("overlay") or {}).pop("show_server", None)
     ov = data.get("overlay")

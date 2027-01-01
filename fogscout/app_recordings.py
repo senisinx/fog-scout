@@ -2416,9 +2416,10 @@ class RecordingsTab:
         if r is not None:
             self.recorder.set_keep(r.t, not r.keep, r.file, **recroots.which(r))
 
-    def _rec_copy(self):
-        r = self._rec_selected()
-        if r is not None:
+    def _rec_copy(self, r=None):
+        """``r``: that one, its drive is awake."""
+        awake, r = r is not None, r or self._rec_selected()
+        if r is not None and (awake or not self._rec_asleep(r, lambda: self._rec_copy(r))):
             self._copy_file(self._rec_path(r), r.file)
 
     def _rec_farming(self):

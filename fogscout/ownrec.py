@@ -10,6 +10,7 @@ A new one begins every LEG_S, the one before goes once the new one is as long as
 none runs. What is wanted of it is cut out of the growing files (owncut)."""
 from __future__ import annotations
 
+import ctypes
 import json
 import logging
 import os
@@ -20,7 +21,8 @@ import sys
 import threading
 import time
 
-from . import fsops, obsrec, owncut, ownproc
+from . import filekey, fsops, obsrec, owncut, ownproc, recindex
+from .i18n import _
 from .launch import elevated
 from .obsrec import BUFFER, MIX, PAUSE, TRACK_TITLE, Later, Named, NotThere, Refused
 from .paths import frozen
@@ -283,7 +285,7 @@ class OwnSource:
             raise NotThere("window")
         self._note = None
         order = {"window": c.window, "base": free_base(folder), "mic_id": self._microphone, **self._tracks}
-        for _ in range(READY_TRIES):
+        for _try in range(READY_TRIES):
             self._running = p = self._process(order)
             self._begun(p, False)
             p.wait(lambda: p.state != PREPARING, READY_S)
@@ -766,6 +768,21 @@ def _told(path: str) -> dict:
     return out
 
 
+def _named_already(folder: str, rec: dict, since: float) -> str:
+    """The recording that the note ``rec``, written at ``since``, tells of under the name of its round (Recorder._file_away) when it has
+    no entry; "" when there is none. An older file of that name is another round's."""
+    who = rec.get("killer") or {"killer": "Killer", "survivor": "Survivor"}.get(rec.get("role") or "", "")
+    name = recindex.file_name(rec["t"], rec.get("label", ""), who, "") if rec.get("t") else ""
+    known = {os.path.normcase(r.file.replace("\\", "/")) for r in recindex.load_index(folder, strict=True)} if name else ()
+    for sub in ("", recindex.FARMING_SUB + "/") if name else ():
+        n, path = 2, os.path.join(folder, sub + name + ".mkv")
+        while os.path.isfile(path) and not fsops.is_link(path):
+            if os.path.getmtime(path) >= since - 2 and os.path.normcase(sub + os.path.basename(path)) not in known:      # FAT: every 2 s
+                return path
+            n, path = n + 1, os.path.join(folder, f"{sub}{name} ({n}).mkv")
+    return ""
+
+
 def finish_left(base: str, stop=None) -> tuple | None:
     """What an earlier start left of ``base`` (``left``) becomes a recording: (what is known of it, its file). None: there was none, and
     nothing is left of it – or it is still being written. Refused: not now ("full"), or not at all ("join"); it stays.
@@ -779,6 +796,13 @@ def finish_left(base: str, stop=None) -> tuple | None:
     fsops.sweep_stale_tmp(base + ".mkv")
     rec, whole = _told(note), base + ".mkv"
     pictures = rec.pop("pictures", None)
+    if rec and not there and not m[3] and not os.path.lexists(whole):
+        try:                                        # it ended between the two: named like its round, and not in the index yet
+            if named := _named_already(os.path.dirname(base), rec, os.path.getmtime(note)):
+                fsops.create_exclusive(named, whole)
+        except OSError as e:
+            log.info("Eigene Aufnahme: Eintrag wartet (%s)", type(e).__name__)
+            return None                             # the index is locked, or somebody holds the file: the note stays for the next look
     if there and not m[3]:
         picture, seen = ownproc.part_path(base, ownproc.PICTURE), False
         if picture in there:
@@ -791,6 +815,8 @@ def finish_left(base: str, stop=None) -> tuple | None:
             told: list = []
             rec["end"] = os.path.getmtime(picture)
             whole = join(base, pictures, stop=stop, told=told)
+            if not whole:
+                raise Refused("join")               # the picture was there a moment ago: its drive did not answer, nothing is thrown away
             rec["tracks"] = Named(told)
         elif sum(map(os.path.getsize, there)) > LITTLE:
             raise Refused("join")                   # there is sound of it, so there was a picture: nothing is thrown away
@@ -812,3 +838,103 @@ def forget_left(base: str):
     note = ownproc.part_path(base, NOTE)
     if os.path.lexists(note):
         _delete(note)
+
+
+def _awake(spot) -> bool:
+    """The drive of the folder ``spot`` (recroots.Spot) is there and turns – asked of Windows, which wakes none for that. A folder on
+    the network cannot be asked: no."""
+    if os.name != "nt":
+        return True
+    if not spot.volume:
+        return False
+    k, on = ctypes.WinDLL("kernel32"), ctypes.c_int(0)
+    k.CreateFileW.restype = ctypes.c_void_p
+    handle = k.CreateFileW(ctypes.c_wchar_p(spot.volume.rstrip("\\")), 0, 3, None, 3, 0, None)      # to read nothing of it
+    if handle in (None, ctypes.c_void_p(-1).value):
+        return False
+    try:
+        return bool(k.GetDevicePowerState(ctypes.c_void_p(handle), ctypes.byref(on)) and on.value)
+    finally:
+        k.CloseHandle(ctypes.c_void_p(handle))
+
+
+class Before:
+    """What an earlier start left in the recording folders that were chosen before: it becomes a recording there, in the index of that
+    folder. A drive that sleeps or is away is left alone until the next ``step``; only the thread in here asks it."""
+
+    def __init__(self):
+        self._spots: tuple = ()
+        self._looked: set = set()                   # places with nothing left to do
+        self._alone: set = set()                    # of these no recording can be made
+        self._made: list = []                       # (spot, folder, base, what is known of it, its file) without an entry yet
+        self._thread: threading.Thread | None = None
+        self._at = ""                               # the place it is working in
+
+    def works_in(self, place: str) -> bool:
+        """That folder was chosen again meanwhile: two would put the same parts together."""
+        return bool(place) and place == self._at and self._thread is not None and self._thread.is_alive()
+
+    def step(self, spots: tuple, find, busy):
+        """From the recorder's thread, the only one that writes an index. ``find(spot)``: its folder or None; ``busy()``: a round or a
+        recording – nothing is looked for then, and what has begun breaks off."""
+        for one in list(self._made):
+            if busy():
+                break
+            spot, folder, *made = one
+            try:
+                if _awake(spot) and (not spot.volume or filekey.place_at(folder) == spot.place):
+                    _enter(folder, *made)
+                    self._made.remove(one)
+            except OSError as e:
+                log.info("Eigene Aufnahme: Eintrag im früheren Ordner wartet (%s)", type(e).__name__)
+        if spots != self._spots:
+            self._spots, self._looked = spots, set()
+        todo = [s for s in spots if s.place not in self._looked]
+        if todo and not busy() and not (self._thread and self._thread.is_alive()):
+            self._thread = threading.Thread(target=self._look, args=(todo, find, busy), name="own-recording-before", daemon=True)
+            self._thread.start()
+
+    def _look(self, spots: list, find, busy):
+        for spot in spots:
+            self._at = spot.place
+            try:
+                folder = find(spot) if _awake(spot) else None
+                if folder and self._finish(spot, folder, busy):
+                    self._looked.add(spot.place)
+            except OSError as e:
+                log.info("Eigene Aufnahme: früherer Ordner nicht gelesen (%s)", type(e).__name__)
+            if busy():
+                return
+
+    def _finish(self, spot, folder: str, busy) -> bool:
+        """True: nothing is left to do in ``folder``."""
+        for base in left(folder):
+            if busy():
+                return False
+            if base in self._alone or any(base == made[2] for made in list(self._made)):
+                continue
+            try:
+                found = finish_left(base, stop=busy)
+            except Refused as e:
+                if not busy() and str(e) != "full":  # room may come
+                    self._alone.add(base)
+                continue
+            if found:
+                self._made.append((spot, folder, base, *found))
+        return all(base in self._alone or any(base == made[2] for made in list(self._made)) for base in left(folder))
+
+
+def _enter(folder: str, base: str, rec: dict, path: str):
+    """The recording ``path`` that ``finish_left`` made in ``folder`` gets its entry there; then its note goes."""
+    recs, name = recindex.load_index(folder, strict=True), os.path.basename(path)
+    if os.path.isfile(path) and all(os.path.normcase(r.file) != os.path.normcase(name) for r in recs):
+        pre, bad = rec.get("pre") or "", obsrec.check_file(path)
+        extra = {**({"bad": bad} if bad else {}), **({"manual": True} if rec.get("manual") else {}), "own": list(rec.get("tracks") or ())}
+        recs.append(recindex.Recording(
+            t=rec["t"], file=name, pre=pre if pre and os.path.isfile(os.path.join(folder, pre)) else "", map_id=rec.get("map_id", ""),
+            label=rec.get("label") or (_("Aufnahme") if rec.get("manual") or not rec.get("since") else _("Unbekannte Map")),
+            role=rec.get("role", ""), killer=rec.get("killer", ""), end=rec["end"], size=os.path.getsize(path), extra=extra,
+            marks=list(rec.get("marks") or ()), farming=bool(rec.get("farming"))))
+        recindex.save_index(folder, recs)
+        log.info("Aufnahme eines früheren Starts im früheren Aufnahmeordner zusammengefügt")
+    forget_left(base)

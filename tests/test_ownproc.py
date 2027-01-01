@@ -433,6 +433,42 @@ def test_windows_not_telling_its_microphone_costs_no_recording(sound, monkeypatc
     assert opened == [(ownproc.MIC, "headset")] and track.trouble is None and sound.file.written == clock.samples()
 
 
+def test_windows_naming_no_microphone_for_a_moment_leaves_no_gap(sound):
+    """"" is no other microphone: the one that is heard was closed for it, and opened anew when it had its name again."""
+    clock, log = begun(), []
+    sound.source = lambda what: log.append(what) or types.SimpleNamespace(packets=lambda: iter(()), close=lambda: log.append("closed"))
+
+    def at_time():
+        sound.default = "" if 2.0 < sound.now < 6.0 else "headset"
+        if sound.now > 9 and not clock.ended.is_set():
+            end(clock, sound.now)
+    sound.at_time = at_time
+    sound.run("mic", clock)
+    assert log == [(ownproc.MIC, "headset"), "closed"] and sound.file.written == clock.samples()
+
+
+@pytest.mark.parametrize("meanwhile", ["another one", "off"])
+def test_a_microphone_that_was_windows_default_before_is_not_opened_later(monkeypatch, meanwhile):
+    """Windows names none just when its default is chosen again: the one from before that was neither chosen nor the default."""
+    clock = begun()
+    track, default = ownproc.Track("mic", "", clock), ["old"]
+    monkeypatch.setattr(ownproc, "default_microphone", lambda: default[0])
+    assert track.wanted() == (ownproc.MIC, "old")
+    if meanwhile == "off":
+        clock.muted.add("mic")
+        assert track.wanted() is None
+        clock.muted.clear()
+    else:
+        monkeypatch.setattr(clock, "microphone", lambda: "chosen", raising=False)
+        assert track.wanted() == (ownproc.MIC, "chosen")
+        monkeypatch.setattr(clock, "microphone", lambda: "", raising=False)
+    default[0] = ""
+    assert track.wanted() == (ownproc.MIC, "")                       # Windows' own default, whichever that is
+    default[0] = "new"
+    monkeypatch.setattr(ownproc, "MIC_LOOK_S", 0)
+    assert track.wanted() == (ownproc.MIC, "new")
+
+
 def test_who_has_the_microphone_off_is_asked_for_none(sound, monkeypatch):
     clock, asked = begun(), []
     clock.muted.add("mic")

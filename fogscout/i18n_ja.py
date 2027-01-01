@@ -3099,10 +3099,6 @@ T = {
         'DBD とともにリプレイバッファを開始/停止する',
     'Nur das DBD-Fenster aufnehmen':
         'DBD のウィンドウのみを録画する',
-    'Dafür die OBS-Spielaufnahme verwenden':
-        'その際 OBS のゲームキャプチャを使用する',
-    'Statt der Fensteraufnahme legt das Programm in OBS eine Spielaufnahme „Fog Scout – DBD-Spiel“ an und blendet die Fensteraufnahme aus. Die Spielaufnahme braucht etwas weniger Leistung; OBS hängt sich dafür mit seinem Anti-Cheat-kompatiblen Hook ins Spiel – das macht OBS, nicht dieses Programm. Ihr eigener Ton bleibt aus, der Spielton kommt weiter über die Tonquelle „Fog Scout – DBD“. Nur zusammen mit „Nur das DBD-Fenster aufnehmen“.':
-        'ウィンドウキャプチャの代わりに、プログラムは OBS にゲームキャプチャ「Fog Scout – DBD-Spiel」を作成し、ウィンドウキャプチャを隠します。ゲームキャプチャのほうが負荷がわずかに少なくなります。そのため OBS はアンチチート対応のフックでゲームにフックします – これを行うのは OBS であり、このプログラムではありません。ゲームキャプチャ自体の音声はオフのままで、ゲーム音は引き続き音声ソース「Fog Scout – DBD」から入ります。「DBD のウィンドウのみを録画する」と併用した場合のみ。',
     'Bildquelle {name} über {over} gelegt':
         '映像ソース {name} を {over} の上に配置しました',
     'Bildquelle angelegt: {name} (Szene „{scene}“)':
@@ -3119,8 +3115,8 @@ T = {
         'OBS で DBD のウィンドウが設定されていません：{error}',
     'OBS konnte den Wiederholungspuffer nicht starten (OBS meldet einen Fehler der Ausgabe, meist des Kodierers – Details im OBS-Log). Das Programm versucht es erst beim nächsten DBD-Start wieder; bis dahin keine Sofort-Clips (F8) und kein Vorlauf.':
         'OBS がリプレイバッファを開始できませんでした（OBS は出力エラーを報告しています。主にエンコーダーが原因 – 詳細は OBS のログ）。プログラムは次回の DBD 起動時にのみ再試行します。それまではインスタントクリップ（F8）もプリロールもありません。',
-    'Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf; die Spielaufnahme gibt es als Häkchen darunter. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.':
-        'プログラムは OBS にウィンドウキャプチャ「Fog Scout – DBD-Fenster」を作成し（配信中のシーンの最前面、キャンバスに合わせて）、Steam、Epic、Store のいずれかに切り替えます。これでゲームのみが録画されます – Discord、通知、このプログラムのオーバーレイは含まれません。ここでは OBS が Windows 経由でキャプチャします。ゲームキャプチャは下のチェックボックスです。オフ：ソースは隠されるだけで、独自の画面キャプチャには一切触れません。',
+    "Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.":
+        "プログラムは OBS にウィンドウキャプチャ「Fog Scout – DBD-Fenster」を作成し（配信中のシーンの最前面、キャンバスに合わせて）、Steam、Epic、Store のいずれかに切り替えます。これでゲームのみが録画されます – Discord、通知、このプログラムのオーバーレイは含まれません。ここでは OBS が Windows 経由でキャプチャします。オフ：ソースは隠されるだけで、独自の画面キャプチャには一切触れません。",
     'Das Programm startet den Wiederholungspuffer in OBS, sobald DBD läuft, und stoppt ihn, wenn DBD zu ist – so kostet er ausserhalb des Spiels nichts und du musst nicht daran denken.':
         'DBD が起動するとすぐに OBS のリプレイバッファを開始し、DBD を閉じると停止します – ゲーム外では負荷がかからず、気にする必要もありません。',
     'Nachlauf nach dem Rundenende':
@@ -6277,8 +6273,8 @@ T = {
         'オーバーレイの情報を非表示にしました。',
     'Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
         '今は再起動できません：ラウンド中、OBS が録画中、またはクリップを保存中です。後でもう一度お試しください。',
-    'Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten, oder unter Einstellungen → Aufnahmen die Spielaufnahme statt der Fensteraufnahme wählen.':
-        '録画が真っ黒です – オーバーレイのみでゲーム画面がありません（{n} 試合連続）: {file}。OBS が DBD を映していません: DBD か OBS を再起動するか、設定 → 録画 でウィンドウキャプチャの代わりにゲームキャプチャを選んでください。',
+    "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ einstellen.":
+        "録画が真っ黒です – オーバーレイのみでゲーム画面がありません（{n} 試合連続）: {file}。OBS が DBD を映していません: DBD か OBS を再起動し、DBD の「グラフィック」で「ウィンドウフルスクリーン」を選択してください。",
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS neu starten.':
         '録画が静止画のままです（{n} 試合連続）: {file}。OBS が実行中のゲームを録画していません – 固まったウィンドウか別のウィンドウ（例: ランチャー）です: DBD か OBS を再起動してください。',
     'Alle Einstellungen auf die Auslieferung zurücksetzen? Runden, Match-Daten, eigene Bilder und Notizen bleiben; die bisherigen Einstellungen werden vorher unter backup gesichert (ohne Zugangsdaten). Das Programm startet danach neu.':
@@ -8312,9 +8308,6 @@ T = {
     "Meldungen": "通知",
     "Mit der Runde zu einer Datei verbinden": "ラウンドと 1 つのファイルにまとめる",
     "Sonst liegt der Anfang als eigene Datei daneben.": "オフの場合、始まりは別のファイルとして隣に置かれます。",
-    "Spielaufnahme von OBS verwenden": "OBS のゲームキャプチャを使う",
-    "Braucht etwas weniger Leistung. OBS hängt sich dafür ins Spiel, nicht Fog Scout.":
-        "負荷が少し減ります。ゲームに接続するのは OBS で、Fog Scout ではありません。",
     "Im Video zeigen": "動画に表示",
     "Aufnehmen": "録音するもの",
     "Jede Quelle auf eigener Tonspur": "音源ごとに別のトラック",

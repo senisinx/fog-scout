@@ -458,16 +458,16 @@ def test_an_obs_that_is_only_for_fog_scout_stays(fresh, tmp_path):
 
 
 def test_in_there_it_is_always_the_window_and_the_users_choice_of_sound(shared, tmp_path):
-    r = recorder(shared, tmp_path, window=False, capture="game", audio=False, audio_mic=False, scenes=True, scene_lobby="A",
+    r = recorder(shared, tmp_path, window=False, audio=False, audio_mic=False, scenes=True, scene_lobby="A",
                  scene_match="B")
     plain = r.cfg
     r._command("own_make", None)
     r._command("game", True)
     kinds = [i.get("inputKind") for i in shared.inputs.values()]
     assert obsrec.WINDOW_SOURCE in shared.inputs and obsrec.GAME_SOURCE not in shared.inputs
-    assert obsrec.video_source("game")[1] not in kinds
+    assert "game_capture" not in kinds
     assert obsrec.AUDIO_APPS["dbd"][0] in shared.inputs and obsrec.AUDIO_APPS["discord"][0] not in shared.inputs
-    assert (r.cfg.window, r.cfg.capture, r.cfg.audio, r.cfg.scenes) == (True, "window", True, False)
+    assert (r.cfg.window, r.cfg.audio, r.cfg.scenes) == (True, True, False)
     r._command("config", plain)                                 # the same settings again change nothing
     assert r.cfg.window
     r._command("game", False)
@@ -484,10 +484,10 @@ def test_a_changed_setting_counts_in_there_too(shared, tmp_path):
     r = recorder(shared, tmp_path)
     r._command("own_make", None)
     r._command("game", True)
-    r._command("config", obsrec.replace(r._plain, clip_s=120, capture="game"))
+    r._command("config", obsrec.replace(r._plain, clip_s=120))
     r._next_check = 0.0
     r._recheck()
-    assert r.cfg.clip_s == 120 and r.cfg.capture == "window"
+    assert r.cfg.clip_s == 120 and r.cfg.window
     assert shared.profile[("SimpleOutput", "RecRBTime")] == "130" and int(shared.profile[("SimpleOutput", "RecRBSize")]) > 580
     assert obsrec.GAME_SOURCE not in shared.inputs
 
@@ -825,7 +825,7 @@ def everything(tmp_path) -> dict:
     """Settings with which Fog Scout sets up all it can."""
     picture = tmp_path / "overlay.png"
     picture.write_bytes(b"x")
-    return dict(window=True, capture="game", audio=True, audio_discord=True, audio_mic=True, overlay=True, overlay_file=str(picture),
+    return dict(window=True, audio=True, audio_discord=True, audio_mic=True, overlay=True, overlay_file=str(picture),
                 scenes=True, scene_lobby="Lobby", scene_match="Match")
 
 
@@ -1066,9 +1066,9 @@ def test_the_sources_are_never_set_up_where_the_user_went(near, tmp_path):
 
 
 @pytest.mark.parametrize("how", ["setting", "cut", "started by hand"])
-@pytest.mark.parametrize("window, capture", [(True, "game"), (False, "window"), (False, "game")])
-def test_in_ours_it_stays_the_window_under_a_recording(shared, tmp_path, how, window, capture):
-    r = recorder(shared, tmp_path, window=window, capture=capture, audio=False, audio_discord=False, scenes=True)
+@pytest.mark.parametrize("window", [True, False])
+def test_in_ours_it_stays_the_window_under_a_recording(shared, tmp_path, how, window):
+    r = recorder(shared, tmp_path, window=window, audio=False, audio_discord=False, scenes=True)
     r._command("own_make", None)
     r._command("game", True)
     n = len(shared.requests)
@@ -1079,29 +1079,26 @@ def test_in_ours_it_stays_the_window_under_a_recording(shared, tmp_path, how, wi
         r._command("start", {"t": 1.0, "label": "Map"})
     if how == "setting":
         r._command("config", obsrec.replace(r._plain, audio_discord=True))
-        assert (r.cfg.window, r.cfg.capture, r.cfg.scenes) == (True, "window", False)        # at once, not only after the next look
+        assert (r.cfg.window, r.cfg.scenes) == (True, False)        # at once, not only after the next look
     elif how == "cut":
         r._ready = False
     r._next_check = 0.0
     r._recheck()
     assert r.active and r._ready and tuple(shared.at) == OURS and not moves(shared, n)
-    assert (r.cfg.window, r.cfg.capture, r.cfg.audio, r.cfg.scenes) == (True, "window", True, False)
+    assert (r.cfg.window, r.cfg.audio, r.cfg.scenes) == (True, True, False)
     assert (obsrec.AUDIO_APPS["discord"][0] in shared.inputs) == (how == "setting")         # what the user switches on counts
     items = [i for part in shared.scenes.values() for i in part if i["sourceName"] == obsrec.WINDOW_SOURCE]
     assert items and all(i["sceneItemEnabled"] for i in items) and obsrec.GAME_SOURCE not in shared.inputs
 
 
-def test_in_our_profile_there_is_no_game_capture_whatever_the_settings_say(shared, tmp_path):
-    r = recorder(shared, tmp_path, window=True, capture="game")
-    r._command("own_make", None)
-    r._command("own_back", None)
-    shared.at = [OURS[0], HOME[1]]                              # the user's own scenes in our profile, by their own choice
+def test_a_game_capture_of_before_is_hidden_in_the_users_scenes(shared, tmp_path):
+    home = shared.collections[HOME[1]]
+    home["inputs"][obsrec.GAME_SOURCE] = {"inputKind": "game_capture", "muted": False}
+    home["scenes"]["Szene"] = [{"sourceName": obsrec.GAME_SOURCE, "sceneItemId": 1, "sceneItemEnabled": True}]
+    r = recorder(shared, tmp_path, window=True)
     r._command("game", True)
-    assert obsrec.WINDOW_SOURCE in shared.inputs and obsrec.GAME_SOURCE not in shared.inputs
-    r._command("game", False)
-    shared.at = list(HOME)
-    r._command("game", True)
-    assert obsrec.GAME_SOURCE in shared.inputs                  # and in the user's profile it is as chosen
+    shown = {i["sourceName"]: i["sceneItemEnabled"] for i in shared.scenes["Szene"]}
+    assert tuple(shared.at) == HOME and not shown[obsrec.GAME_SOURCE] and shown[obsrec.WINDOW_SOURCE]
 
 
 # ------------------------------------------------------------------ from the click on, and what is not ours
@@ -1131,7 +1128,7 @@ def test_the_users_scenes_are_left_alone_from_the_click_on(shared, tmp_path):
     assert writes(shared.requests[n:]) == [] and "Ton in OBS" not in r.status
     r._command("own_want", False)
     r._recheck()
-    assert "SetInputMute" in writes(shared.requests[n:]) and r.cfg.capture == "game"
+    assert "SetInputMute" in writes(shared.requests[n:]) and r.cfg.scenes
 
 
 @pytest.mark.parametrize("before", [False, True])

@@ -3099,10 +3099,6 @@ T = {
         '随 DBD 启动和停止回放缓存',
     'Nur das DBD-Fenster aufnehmen':
         '只录制 DBD 窗口',
-    'Dafür die OBS-Spielaufnahme verwenden':
-        '为此使用 OBS 的游戏采集',
-    'Statt der Fensteraufnahme legt das Programm in OBS eine Spielaufnahme „Fog Scout – DBD-Spiel“ an und blendet die Fensteraufnahme aus. Die Spielaufnahme braucht etwas weniger Leistung; OBS hängt sich dafür mit seinem Anti-Cheat-kompatiblen Hook ins Spiel – das macht OBS, nicht dieses Programm. Ihr eigener Ton bleibt aus, der Spielton kommt weiter über die Tonquelle „Fog Scout – DBD“. Nur zusammen mit „Nur das DBD-Fenster aufnehmen“.':
-        '程序会在 OBS 中创建游戏采集源“Fog Scout – DBD-Spiel”来代替窗口采集，并隐藏窗口采集。游戏采集需要的性能稍少；为此 OBS 会用其兼容反作弊的挂钩接入游戏，这是 OBS 做的，不是本程序。它自身的声音保持关闭，游戏声音仍通过音频源“Fog Scout – DBD”传入。仅与“只录制 DBD 窗口”一起使用。',
     'Bildquelle {name} über {over} gelegt':
         '图像源 {name} 已放在 {over} 之上',
     'Bildquelle angelegt: {name} (Szene „{scene}“)':
@@ -3119,8 +3115,8 @@ T = {
         '未在 OBS 中设置 DBD 窗口：{error}',
     'OBS konnte den Wiederholungspuffer nicht starten (OBS meldet einen Fehler der Ausgabe, meist des Kodierers – Details im OBS-Log). Das Programm versucht es erst beim nächsten DBD-Start wieder; bis dahin keine Sofort-Clips (F8) und kein Vorlauf.':
         'OBS 无法启动回放缓存（OBS 报告输出错误，多半是编码器问题，详见 OBS 日志）。程序只会在下次启动 DBD 时重试；在此之前没有即时片段（F8）和预录。',
-    'Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf; die Spielaufnahme gibt es als Häkchen darunter. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.':
-        '程序会在 OBS 中创建窗口采集源“Fog Scout – DBD-Fenster”（位于当前播出场景的最上层，适配画布），并将其切换到 Steam、Epic 或 Store 版本。这样只录制游戏，不含 Discord、通知以及本程序的悬浮窗。此处 OBS 通过 Windows 采集；游戏采集是下面的复选框。关闭：该源只会被隐藏，你自己的显示器采集保持不变。',
+    "Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.":
+        "程序会在 OBS 中创建窗口采集源“Fog Scout – DBD-Fenster”（位于当前播出场景的最上层，适配画布），并将其切换到 Steam、Epic 或 Store 版本。这样只录制游戏，不含 Discord、通知以及本程序的悬浮窗。此处 OBS 通过 Windows 采集。关闭：该源只会被隐藏，你自己的显示器采集保持不变。",
     'Das Programm startet den Wiederholungspuffer in OBS, sobald DBD läuft, und stoppt ihn, wenn DBD zu ist – so kostet er ausserhalb des Spiels nichts und du musst nicht daran denken.':
         'DBD 一运行，程序就启动 OBS 的回放缓存，DBD 关闭时将其停止，这样在游戏之外不消耗资源，你也无需操心。',
     'Nachlauf nach dem Rundenende':
@@ -6277,8 +6273,8 @@ T = {
         '已在叠加层中隐藏信息。',
     'Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
         '现在无法重启：正在进行对局、OBS 正在录制或正在保存剪辑。请稍后再试。',
-    'Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten, oder unter Einstellungen → Aufnahmen die Spielaufnahme statt der Fensteraufnahme wählen.':
-        '录像是黑屏 – 只有叠加层，没有游戏画面（连续第 {n} 局）：{file}。OBS 不再显示 DBD：请重启 DBD 或 OBS，或在 设置 → 录制 中选择游戏捕获而不是窗口捕获。',
+    "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ einstellen.":
+        "录像是黑屏 – 只有叠加层，没有游戏画面（连续第 {n} 局）：{file}。OBS 不再显示 DBD：请重启 DBD 或 OBS，并在 DBD 的“图像”设置中选择“窗口化全屏”。",
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS neu starten.':
         '录像只有静止画面（连续第 {n} 局）：{file}。OBS 没有录制正在运行的游戏 – 是卡住的窗口或其他窗口（例如启动器）：请重启 DBD 或 OBS。',
     'Alle Einstellungen auf die Auslieferung zurücksetzen? Runden, Match-Daten, eigene Bilder und Notizen bleiben; die bisherigen Einstellungen werden vorher unter backup gesichert (ohne Zugangsdaten). Das Programm startet danach neu.':
@@ -8309,9 +8305,6 @@ T = {
     "Meldungen": "通知",
     "Mit der Runde zu einer Datei verbinden": "与对局合并为一个文件",
     "Sonst liegt der Anfang als eigene Datei daneben.": "否则开头会作为单独的文件放在旁边。",
-    "Spielaufnahme von OBS verwenden": "使用 OBS 的游戏捕获",
-    "Braucht etwas weniger Leistung. OBS hängt sich dafür ins Spiel, nicht Fog Scout.":
-        "占用略少。接入游戏的是 OBS，而不是 Fog Scout。",
     "Im Video zeigen": "在视频中显示",
     "Aufnehmen": "录制",
     "Jede Quelle auf eigener Tonspur": "每个声源单独一条音轨",

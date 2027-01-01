@@ -583,9 +583,6 @@ class SettingsTab:
         self.rec_window_var = ui.BooleanVar(value=bool(self.settings.get("rec_window", False)))   # 1.8.41
         self._reg("st.more.rec_window", ui.Checkbutton(rc, text=_("Nur das DBD-Fenster aufnehmen"),
                                                         variable=self.rec_window_var, command=self._rec_setting)).pack(anchor="w")
-        self.rec_game_var = ui.BooleanVar(value=self.settings.get("rec_capture", "window") == "game")   # 1.11.7
-        self._reg("st.more.rec_game", ui.Checkbutton(rc, text=_("Dafür die OBS-Spielaufnahme verwenden"),
-                                                      variable=self.rec_game_var, command=self._rec_setting)).pack(anchor="w")
         self.rec_overlay_var = ui.BooleanVar(value=bool(self.settings.get("rec_overlay", False)))   # 1.8.89
         self._reg("st.more.rec_overlay", ui.Checkbutton(rc, text=_("Overlay mit in die Aufnahme"),
                                                          variable=self.rec_overlay_var, command=self._rec_setting)).pack(anchor="w")
@@ -1033,7 +1030,8 @@ class SettingsTab:
         from . import askai
         old = self.settings.data
         self.settings.data = reset_data(old)
-        for keys in (recroots.FARMS, recroots.CLIP_KEYS):       # where recordings lie is no setting: without it they left the list
+        own = (SettingsTab.REC_WAS,) if old.get("rec_own_told") is True or old.get("rec_own_was") else ()     # parts of a recording may be left there
+        for keys in (recroots.FARMS, recroots.CLIP_KEYS, *own):       # where recordings lie is no setting: without it they left the list
             self.settings.data.update(recroots.chosen(old, None, keys))
         askai.book(old, self.settings.data)             # FSC-0036: the old ones stay when the new cannot be saved
         self._no_bar_defaults(self.settings.data)       # 1.46.8: the defaults of this screen, like a first start
@@ -1438,7 +1436,6 @@ class SettingsTab:
                              folder=str(self.settings.get("rec_folder", "")), limit_gb=limit,
                              pre=bool(self.rec_pre_var.get()), tail_s=tail, buffer_auto=bool(self.rec_buffer_var.get()),
                              window=bool(self.rec_window_var.get()), obs_start=bool(self.rec_obs_start_var.get()),
-                             capture="game" if self.rec_game_var.get() else "window",                # 1.11.7
                              overlay=bool(self.rec_overlay_var.get()), overlay_file=obsoverlay.path(self.data_dir),
                              scenes=bool(self.rec_scenes_var.get()),                                 # 1.57.119
                              scene_lobby=" ".join(self.rec_scene_lobby_var.get().split())[:100],
@@ -1459,6 +1456,7 @@ class SettingsTab:
                              clip_sources=obsrec.clip_choice({"rec_own_clip_pc": self.settings.get("rec_own_clip_pc"),
                                                               "rec_clip_sources": [k for k, v in self.rec_clip_src_vars.items() if v.get()]}),
                              own_told=self.settings.get("rec_own_told") is True,                       # FSC-0099
+                             own_was=recroots.former(self.settings, self.REC_WAS),
                              **{"own_" + t: self.settings.get("rec_own_" + t, t == "pc") is True for t in obsrec.NAMED_SOURCES},
                              own_mic_id=str(self.settings.get("rec_own_mic_id") or ""),
                              farming_days=next((d for d, lbl in self._rec_farming_days
@@ -1721,7 +1719,7 @@ class SettingsTab:
         one is off – its value stays."""
         pairs = ((self.rec_pre_var, ("st.more.rec_merge",)),
                  (self.rec_farming_var, ("st.more.rec_farming_pick", "st.more.rec_farming_back")),
-                 (self.rec_window_var, ("st.more.rec_game", "st.more.rec_overlay")),
+                 (self.rec_window_var, ("st.more.rec_overlay",)),
                  (self.rec_scenes_var, ("st.more.rec_scene_lobby", "st.more.rec_scene_match")),   # 1.57.119
                  (self.rec_audio_var, ("st.more.rec_audio_dbd", "st.more.rec_audio_discord",
                                        "st.more.rec_audio_desktop", "st.more.rec_audio_mic")),
@@ -1775,7 +1773,6 @@ class SettingsTab:
             self.settings.set("rec_tail_s", int(cfg.tail_s))
             self.settings.set("rec_buffer_auto", cfg.buffer_auto)
             self.settings.set("rec_window", cfg.window)
-            self.settings.set("rec_capture", cfg.capture)
             self.settings.set("rec_overlay", cfg.overlay)
             self.settings.set("rec_obs_start", cfg.obs_start)
             self.settings.set("rec_scenes", cfg.scenes)                  # 1.57.119
@@ -1923,6 +1920,8 @@ class SettingsTab:
             return
         if beside:                                                                  # their folder is the one in here now
             self._rec_clips_keep(None)
+        if self.settings.get("rec_own_told") is True:                               # parts of a recording may be left in the one of before
+            self.settings.set(self.REC_WAS[3], recroots.chosen(self.settings, new, self.REC_WAS)[self.REC_WAS[3]][:self.REC_WAS_KEPT])
         self.settings.set("rec_volume", new.volume)
         self.settings.set("rec_rel", new.rel)
         self.settings.set("rec_folder", new.folder)
@@ -1933,6 +1932,9 @@ class SettingsTab:
         else:
             self._rec_setting()
         self._log(_("Aufnahmeordner: {path}", path=os.path.abspath(path)), "System")
+
+    REC_WAS = ("rec_volume", "rec_rel", "rec_folder", "rec_own_was")                # as recroots.FARMS
+    REC_WAS_KEPT = 5
 
     REC_NESTED = N_("Der Aufnahmeordner und der Ordner für Farming-Runden dürfen nicht ineinander liegen. Wähle einen anderen Ordner.")
 
@@ -2473,7 +2475,7 @@ class SettingsTab:
                 and not self._stage_live())        # 1.57.160: in its own window the overlay is not over the game
         writer = getattr(self, "_overlay_writer", None)
         if not want:
-            if writer is not None and writer.key is not None:
+            if writer is not None:
                 writer.submit([], (0, 0), None)
             return
         if writer is None:

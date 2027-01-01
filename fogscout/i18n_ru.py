@@ -3099,10 +3099,6 @@ T = {
         'Запускать и останавливать буфер повтора вместе с DBD',
     'Nur das DBD-Fenster aufnehmen':
         'Записывать только окно DBD',
-    'Dafür die OBS-Spielaufnahme verwenden':
-        'Использовать для этого захват игры OBS',
-    'Statt der Fensteraufnahme legt das Programm in OBS eine Spielaufnahme „Fog Scout – DBD-Spiel“ an und blendet die Fensteraufnahme aus. Die Spielaufnahme braucht etwas weniger Leistung; OBS hängt sich dafür mit seinem Anti-Cheat-kompatiblen Hook ins Spiel – das macht OBS, nicht dieses Programm. Ihr eigener Ton bleibt aus, der Spielton kommt weiter über die Tonquelle „Fog Scout – DBD“. Nur zusammen mit „Nur das DBD-Fenster aufnehmen“.':
-        'Вместо захвата окна программа создаёт в OBS захват игры «Fog Scout – DBD-Spiel» и скрывает захват окна. Захвату игры нужно чуть меньше ресурсов; для него OBS подключается к игре своим совместимым с античитом хуком — это делает OBS, а не эта программа. Его собственный звук остаётся выключенным, звук игры по-прежнему идёт через источник звука «Fog Scout – DBD». Только вместе с «Записывать только окно DBD».',
     'Bildquelle {name} über {over} gelegt':
         'Источник изображения {name} размещён над {over}',
     'Bildquelle angelegt: {name} (Szene „{scene}“)':
@@ -3119,8 +3115,8 @@ T = {
         'Окно DBD не настроено в OBS: {error}',
     'OBS konnte den Wiederholungspuffer nicht starten (OBS meldet einen Fehler der Ausgabe, meist des Kodierers – Details im OBS-Log). Das Programm versucht es erst beim nächsten DBD-Start wieder; bis dahin keine Sofort-Clips (F8) und kein Vorlauf.':
         'OBS не смог запустить буфер повтора (OBS сообщает об ошибке вывода, чаще всего кодировщика — подробности в журнале OBS). Программа повторит попытку только при следующем запуске DBD; до тех пор нет мгновенных клипов (F8) и предзаписи.',
-    'Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf; die Spielaufnahme gibt es als Häkchen darunter. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.':
-        'Программа создаёт в OBS захват окна «Fog Scout – DBD-Fenster» (поверх транслируемой сцены, вписанный в холст) и переключает его на Steam, Epic или Store. Тогда записывается только игра — без Discord, уведомлений и без оверлея этой программы. OBS захватывает здесь через Windows; захват игры — флажок ниже. Выкл.: источник только скрывается, ваш собственный захват экрана остаётся нетронутым.',
+    "Das Programm legt in OBS eine Fensteraufnahme „Fog Scout – DBD-Fenster“ an (oben in der laufenden Szene, auf die Leinwand eingepasst) und stellt sie auf Steam, Epic oder Store um. Aufgenommen wird dann nur das Spiel – ohne Discord, Benachrichtigungen und ohne das Overlay dieses Programms. OBS nimmt dabei über Windows auf. Aus: die Quelle wird nur ausgeblendet, deine eigene Bildschirmaufnahme bleibt unangetastet.":
+        "Программа создаёт в OBS захват окна «Fog Scout – DBD-Fenster» (поверх транслируемой сцены, вписанный в холст) и переключает его на Steam, Epic или Store. Тогда записывается только игра — без Discord, уведомлений и без оверлея этой программы. OBS захватывает здесь через Windows. Выкл.: источник только скрывается, ваш собственный захват экрана остаётся нетронутым.",
     'Das Programm startet den Wiederholungspuffer in OBS, sobald DBD läuft, und stoppt ihn, wenn DBD zu ist – so kostet er ausserhalb des Spiels nichts und du musst nicht daran denken.':
         'Программа запускает буфер повтора OBS, как только запускается DBD, и останавливает его, когда DBD закрывается — так он ничего не стоит вне игры, и о нём не нужно помнить.',
     'Nachlauf nach dem Rundenende':
@@ -6277,8 +6273,8 @@ T = {
         'Информация скрыта в оверлее.',
     'Neustart gerade nicht möglich: eine Runde läuft, OBS nimmt auf oder ein Clip wird gespeichert. Danach noch einmal versuchen.':
         'Перезапуск сейчас невозможен: идёт раунд, OBS ведёт запись или сохраняется клип. Попробуйте позже.',
-    'Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten, oder unter Einstellungen → Aufnahmen die Spielaufnahme statt der Fensteraufnahme wählen.':
-        'Запись чёрная – только оверлей, без изображения игры ({n}-й раунд подряд): {file}. OBS больше не показывает DBD: перезапустите DBD или OBS либо выберите в Настройки → Записи захват игры вместо захвата окна.',
+    "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ einstellen.":
+        "Запись чёрная – только оверлей, без изображения игры ({n}-й раунд подряд): {file}. OBS больше не показывает DBD: перезапустите DBD или OBS и выберите в DBD в разделе «Графика» режим «Оконный полноэкранный».",
     'Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das laufende Spiel auf – ein hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS neu starten.':
         'На записи только неподвижная картинка ({n}-й раунд подряд): {file}. OBS не записывает запущенную игру – зависшее или другое окно (например, лаунчер): перезапустите DBD или OBS.',
     'Alle Einstellungen auf die Auslieferung zurücksetzen? Runden, Match-Daten, eigene Bilder und Notizen bleiben; die bisherigen Einstellungen werden vorher unter backup gesichert (ohne Zugangsdaten). Das Programm startet danach neu.':
@@ -8335,9 +8331,6 @@ T = {
     "Meldungen": "Уведомления",
     "Mit der Runde zu einer Datei verbinden": "Объединять с раундом в один файл",
     "Sonst liegt der Anfang als eigene Datei daneben.": "Иначе начало лежит рядом отдельным файлом.",
-    "Spielaufnahme von OBS verwenden": "Использовать захват игры OBS",
-    "Braucht etwas weniger Leistung. OBS hängt sich dafür ins Spiel, nicht Fog Scout.":
-        "Нагрузка чуть меньше. К игре подключается OBS, а не Fog Scout.",
     "Im Video zeigen": "Показывать в видео",
     "Aufnehmen": "Записывать",
     "Jede Quelle auf eigener Tonspur": "Каждый источник на своей дорожке",

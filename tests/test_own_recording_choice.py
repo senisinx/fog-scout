@@ -162,7 +162,7 @@ def test_clips_and_uploads_take_the_sound_of_the_pc_only_when_it_was_chosen_for_
 # ---- OBS is not talked to
 def test_nothing_is_asked_of_obs(start, monkeypatch):
     """Every tick that makes the program talk to OBS is on."""
-    app = start(**CHOSEN, rec_scenes=True, rec_scene_lobby="a", rec_scene_match="b", rec_overlay=True, rec_window=True, rec_game=True, rec_audio=True,
+    app = start(**CHOSEN, rec_scenes=True, rec_scene_lobby="a", rec_scene_match="b", rec_overlay=True, rec_window=True, rec_audio=True,
                 rec_audio_discord=True, rec_audio_mic=True, rec_obs_start=True, rec_early=True, rec_pre=True, rec_instant=True)
     asked, scenes = [], []
     monkeypatch.setattr(obsrec.ObsClient, "connect", lambda self: asked.append("connect") or (_ for _ in ()).throw(obsrec.NotThere("window")))
@@ -313,7 +313,7 @@ def test_the_box_of_the_page_itself_goes_back_to_obs(start):
 
 
 # what only OBS can do, and what only the own recording has
-ONLY_OBS = {"rec_link_hint", "rec_obs_start", "rec_scenes", "rec_scene_lobby", "rec_scene_match", "rec_scenes_hint", "rec_buffer", "rec_window", "rec_game",
+ONLY_OBS = {"rec_link_hint", "rec_obs_start", "rec_scenes", "rec_scene_lobby", "rec_scene_match", "rec_scenes_hint", "rec_buffer", "rec_window",
             "rec_overlay", "rec_ov_hint", "rec_ov_map", "rec_audio", "rec_audio_dbd", "rec_audio_discord", "rec_audio_desktop", "rec_audio_mic", "rec_tracks",
             "rec_tracks_hint", "rec_clip_dbd", "rec_clip_other"}
 ONLY_OWN = {"rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_device", "rec_own_hint", "rec_own_picture", "rec_own_clip_pc", "rec_source_hint"}

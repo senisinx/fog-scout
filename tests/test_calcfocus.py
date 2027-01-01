@@ -207,6 +207,14 @@ def test_ctrl_c_and_ctrl_v_are_for_what_is_under_the_mouse(tmp_path, show):
     desk._calc_clip = ("perk", "S", "Kindred")
     builds.keys("paste", nowhere)
     assert perks(2)[3] == "Kindred"
+    page.window()._covered = lambda: True                                                # the introduction lies over the page
+    desk._calc_clip, was = ("perk", "S", "Adrenaline"), perks(2)
+    assert "Adrenaline" not in (*was, first)
+    builds.keys("paste", middle(three.places[3]))
+    assert perks(2) == was
+    builds.keys("copy", middle(one.places[0]))
+    assert desk._calc_clip == ("perk", "S", "Adrenaline")
+    del page.window()._covered
     desk._calc_clip = None                                                              # … and the keys themselves
     page.window().activateWindow()
     page.settle()

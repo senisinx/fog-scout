@@ -129,13 +129,9 @@ WINDOW_KIND = "window_capture"
 WINDOW_SOURCE = "Fog Scout – DBD-Fenster"
 WINDOW_PRIORITY_CLASS = 0              # OBS: 0 title, else same type · 1 title only · 2 title, else same program
 WINDOW_METHOD_WGC = 2                  # OBS window capture: 0 automatic · 1 BitBlt · 2 Windows 10 (1903 and up)
-# 1.11.7 (user's decision: "Spielaufnahme ist auch in Ordnung"): OBS's game capture as the other way – OBS hooks into
-# the game for it (its anti-cheat-compatible hook), this program still never touches DBD; it only asks OBS to do it.
-# OBS cannot change the kind of a source, so it is a second source of ours: the chosen one is shown, the other only
-# hidden, never deleted. Its own sound stays off – the game's sound comes from our application audio source.
-GAME_KIND = "game_capture"
+# 1.65 (user: "Eingriff im Spiel bleibt weiterhin verboten"): until 1.64 OBS's game capture could be chosen instead, a second source of
+# ours – OBS hooks into the game for it. Fog Scout makes none any more; one that is still there is only hidden, never shown again.
 GAME_SOURCE = "Fog Scout – DBD-Spiel"
-CAPTURES = ("window", "game")          # Config.capture: which of our picture sources is shown
 # 1.8.89 (user: "nur das DBD-Fenster aufnehmen und das Overlay im Spiel"): the window capture has no overlay (our own
 # windows) – an image source of ours shows the picture obsoverlay writes, placed over the window item
 OVERLAY_KIND = "image_source"
@@ -153,14 +149,7 @@ OWN_SOURCES = (AUDIO_APPS["dbd"][0], AUDIO_APPS["discord"][0], WINDOW_SOURCE, OV
                *(name for _special, name, _kind in OWN_SOUND.values()))
 
 
-def video_source(capture: str) -> tuple:
-    """(name, kind, settings when created) of our picture source for ``capture`` "window" / "game"."""
-    if capture == "game":
-        return GAME_SOURCE, GAME_KIND, {"capture_mode": "window", "window": AUDIO_APPS["dbd"][1],
-                                        "priority": WINDOW_PRIORITY_CLASS, "capture_cursor": False,
-                                        "capture_audio": False, "anti_cheat_hook": True}
-    return WINDOW_SOURCE, WINDOW_KIND, {"window": AUDIO_APPS["dbd"][1], "priority": WINDOW_PRIORITY_CLASS,
-                                        "method": WINDOW_METHOD_WGC, "cursor": False}
+WINDOW_SETTINGS = {"window": AUDIO_APPS["dbd"][1], "priority": WINDOW_PRIORITY_CLASS, "method": WINDOW_METHOD_WGC, "cursor": False}      # when made
 RECHECK_S = 30.0                       # 1.8.41: while DBD runs, OBS is set up again this often if it was not ready
 # 1.8.47 (user: "OBS autostart" – when DBD starts, OBS keeps running after it): OBS started by the program, once per
 # DBD start, only when no OBS window is open; then looked for every OBS_START_POLL_S up to OBS_START_WAIT_S
@@ -323,7 +312,7 @@ def BUFFER_HINT() -> str:
              "Sofort-Clips (F8) und keinen Vorlauf.")
 
 
-# FSC-0099: what is said while Fog Scout records by itself, by what is said with OBS (``words``). Nothing here advises the game
+# FSC-0099: what is said while Fog Scout records by itself, by what is said with OBS (``words``). Nothing anywhere advises OBS's game
 # capture: that one hooks into the game, which Fog Scout never does nor suggests.
 OWN_WORDS = {
     N_("OBS nicht erreichbar"): N_("die Aufnahme liess sich nicht vorbereiten"),
@@ -336,7 +325,7 @@ OWN_WORDS = {
     N_("Aufnahme sieht beschädigt aus ({why}): {file} – OBS-Einstellungen prüfen (Encoder, Platte)."):
         N_("Aufnahme sieht beschädigt aus ({why}): {file}"),
     N_("Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS zeigt DBD nicht mehr: DBD oder "
-       "OBS neu starten, oder unter Einstellungen → Aufnahmen die Spielaufnahme statt der Fensteraufnahme wählen."):
+       "OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ einstellen."):
         N_("Aufnahme ist schwarz ({n}. Runde in Folge): {file}. Stelle in DBD unter Grafik „Fenster-Vollbild“ ein."),
     N_("Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das laufende Spiel auf – ein "
        "hängendes oder ein anderes Fenster (z. B. der Launcher): DBD oder OBS neu starten."):
@@ -1403,7 +1392,6 @@ class Config:
     clip_sources: tuple = DEFAULT_CLIP_SOURCES   # 1.8.6: what the F8 clip keeps when the buffer file has the tracks (clip_choice)
     farming_days: int = DEFAULT_FARMING_DAYS     # 1.8.23: farming recordings go after this many days (0 = never)
     window: bool = False             # 1.8.41: our window capture of DBD in OBS (WINDOW_SOURCE) instead of the monitor
-    capture: str = "window"          # 1.11.7: … through OBS's window capture or its game capture (GAME_SOURCE)
     obs_start: bool = False          # 1.8.47: start OBS when DBD starts and OBS cannot be reached
     overlay: bool = False            # 1.8.89: our overlay as an image source over the window capture
     overlay_file: str = ""           # … the PNG obsoverlay writes (absolute)
@@ -1415,6 +1403,7 @@ class Config:
     own_mic: bool = False
     own_mic_id: str = ""             # which microphone (ownproc.microphones), "" = Windows' default
     own_told: bool = False           # … it was switched on once: there may be parts of its recordings (Recorder._finish_left)
+    own_was: tuple = ()              # … in these recording folders of before, too (recroots.Spot)
 
     @property
     def wants_buffer(self) -> bool:
@@ -1645,6 +1634,7 @@ class Recorder(threading.Thread):
         self._sound_due = False      # OBS takes over: its sound is not set up yet (_sound_first)
         self._left_t = 0.0           # … last look for them (_finish_left)
         self._left_alone = set()     # … those of which nothing can be made
+        self._left_before = None     # … those in the folders of before (ownrec.Before)
 
     @property
     def recording(self) -> bool:
@@ -3487,11 +3477,11 @@ class Recorder(threading.Thread):
             self._post("obs_own", what=what, wanted=self.own.state.wanted)
 
     def _own_rules(self, where: str, cfg):
-        """What counts of the user's settings ``cfg``. IN ours the picture is always our window capture – never the game capture –, the
+        """What counts of the user's settings ``cfg``. IN ours the picture is always our window capture, the
         sources of sound are ours, and the user's scenes are not there; what is heard stays the user's choice. OUT of it, although
         the user chose ours: nothing is set up."""
         self._own_where, self._plain = where, cfg if where else None
-        self.cfg = {obsown.IN: lambda: replace(cfg, window=True, capture="window", audio=True, scenes=False),
+        self.cfg = {obsown.IN: lambda: replace(cfg, window=True, audio=True, scenes=False),
                     obsown.OUT: lambda: replace(cfg, window=False, audio=False, overlay=False, scenes=False)}.get(where, lambda: cfg)()
 
     def _own_plain(self):
@@ -3508,9 +3498,8 @@ class Recorder(threading.Thread):
         """Our window capture into our new collection: with ``more`` in its settings it is known again as ours (Own._marked)."""
         cur = c.request("GetCurrentProgramScene")
         scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
-        name, kind, settings = video_source("window")
-        made = c.request("CreateInput", {"sceneName": scene, "inputName": name, "inputKind": kind, "sceneItemEnabled": True,
-                                         "inputSettings": dict(settings, **more)})
+        made = c.request("CreateInput", {"sceneName": scene, "inputName": WINDOW_SOURCE, "inputKind": WINDOW_KIND, "sceneItemEnabled": True,
+                                         "inputSettings": dict(WINDOW_SETTINGS, **more)})
         self._fit(c, scene, made.get("sceneItemId"))
 
     def _own_size(self, screen: bool) -> tuple:
@@ -4191,16 +4180,20 @@ class Recorder(threading.Thread):
     def _finish_left(self):
         """FSC-0099: Fog Scout or its recording ended while one was made: what there is of it becomes a file and an entry, whoever records
         now. Never beside a game or a recording – it reads and writes gigabytes –, and broken off when one begins."""
-        if not (self._own_used or self.cfg.own_told) or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
+        if not (self._own_used or self.cfg.own_told or self.cfg.own_was) or self.active is not None or self._game or time.time() - self._left_t < PARTS_CHECK_S:
             return
         self._left_t = time.time()
-        folder = self.folder()
-        if folder is None:
-            return
         from . import ownrec                            # here only: it needs this module
 
         def wanted():
             return self._leaving.is_set() or any(cmd in ("start", "early", "rec_start") or cmd == "game" and arg for cmd, arg in list(self.cmds.queue))
+        if self.cfg.own_was:
+            self._left_before = self._left_before or ownrec.Before()
+            self._left_before.step(self.cfg.own_was, lambda s: find_folder(s.volume, s.rel, s.folder),
+                                   lambda: wanted() or self.active is not None or self._trial is not None or bool(self._game))
+        folder = self.folder()
+        if folder is None or self._left_before is not None and self._left_before.works_in(place_of(self.cfg.volume, self.cfg.rel, self.cfg.folder)):
+            return
         for base in ownrec.left(folder):
             if wanted():
                 self._left_t = 0.0
@@ -4623,8 +4616,8 @@ class Recorder(threading.Thread):
                             why=bad, file=os.path.basename(final)))
         elif picture == "schwarz":
             self._warn(words(self, "Aufnahme ist schwarz – nur das Overlay, kein Spielbild ({n}. Runde in Folge): {file}. OBS "
-                                  "zeigt DBD nicht mehr: DBD oder OBS neu starten, oder unter Einstellungen → Aufnahmen die "
-                                  "Spielaufnahme statt der Fensteraufnahme wählen.", n=self._picture_streak,
+                                  "zeigt DBD nicht mehr: DBD oder OBS neu starten und in DBD unter Grafik „Fenster-Vollbild“ "
+                                  "einstellen.", n=self._picture_streak,
                             file=os.path.basename(final)))
         elif picture == "eingefroren":
             self._warn(words(self, "Aufnahme zeigt nur ein stehendes Bild ({n}. Runde in Folge): {file}. OBS nimmt nicht das "
@@ -5513,34 +5506,26 @@ class Recorder(threading.Thread):
             return ""
         return found[0].rsplit(":", 1)[-1]
 
-    def _capture(self) -> str:
-        """1.11.7: which of our picture sources is wanted – "window" (OBS window capture) or "game"."""
-        return self.cfg.capture if self.cfg.capture in CAPTURES else "window"
-
     def _video(self, c: ObsClient) -> str:
         """1.8.41: our window capture of DBD (WINDOW_SOURCE) in the scene on air – created on top of it and fitted
         to the canvas the first time, added to another scene the same way, shown again when hidden, pointed at the
         running DBD (Steam/Epic/Store). Switched off: only hidden in this scene, never deleted – the user's own
-        sources (the monitor capture) are never touched. 1.11.7: the same for our game capture (GAME_SOURCE) – the
-        one of the two that Config.capture names is shown, the other hidden. Returns a problem for the status line,
-        else ""."""
+        sources (the monitor capture) are never touched. 1.65: our game capture of before (GAME_SOURCE) is hidden. Returns a
+        problem for the status line, else ""."""
         notes = []
         self._picture_scene, self._picture_hint = None, ""
-        want = self._capture() if self.cfg.window else None
+        want = bool(self.cfg.window)
         try:
-            if want == "game" and self.own.on_air(c):    # FSC-0100: never in our profile, whatever the settings say
-                want = "window"
             names = self._input_names(c)
-            ours = [k for k in CAPTURES if video_source(k)[0] in names or k == want]
-            if not ours:
+            if not want and not {WINDOW_SOURCE, GAME_SOURCE} & set(names):
                 return ""                                 # never created, not wanted: nothing to do
             cur = c.request("GetCurrentProgramScene")
             scene = cur.get("currentProgramSceneName") or cur.get("sceneName") or ""
-            for key in sorted(ours, key=lambda k: k == want):  # hide the other one first, then show the wanted one
-                self._video_source(c, scene, names, key, key == want, notes)
-            if want is not None and scene:
+            self._video_source(c, scene, names, GAME_SOURCE, False, notes)
+            self._video_source(c, scene, names, WINDOW_SOURCE, want, notes)
+            if want and scene:
                 self._picture_scene = scene
-                if video_source(want)[0] in names:        # else it was made and fitted just now
+                if WINDOW_SOURCE in names:                # else it was made and fitted just now
                     self._refit(c, notes)
         except ObsError as e:
             log.info("OBS: Bildquelle nicht eingerichtet (%s)", e)
@@ -5549,20 +5534,18 @@ class Recorder(threading.Thread):
             log.info("OBS: %s", n)
         return self._picture_hint
 
-    def _video_source(self, c: ObsClient, scene: str, names: set, capture: str, wanted: bool, notes: list):
-        """One of our picture sources: created / added to the scene / shown again and pointed at DBD when
-        ``wanted``, else only hidden in this scene."""
-        name, kind, settings = video_source(capture)
-        if (wanted and capture == "window" and name in names
-                and c.request("GetInputSettings", {"inputName": name}).get("inputKind") != kind):
+    def _video_source(self, c: ObsClient, scene: str, names: set, name: str, wanted: bool, notes: list):
+        """Our picture source ``name``: created / added to the scene / shown again and pointed at DBD when
+        ``wanted`` (the window capture only), else only hidden in this scene."""
+        if wanted and name in names and c.request("GetInputSettings", {"inputName": name}).get("inputKind") != WINDOW_KIND:
             # FSC-0100: it has our name only – what would be shown may be a game capture
             raise ObsError(_("Die Quelle „{name}“ ist keine Fensteraufnahme. Benenne sie in OBS um, dann legt Fog Scout eine neue an.",
                              name=name), 0)
         if name not in names:
             if not wanted:
                 return
-            made = c.request("CreateInput", {"sceneName": scene, "inputName": name, "inputKind": kind,
-                                             "sceneItemEnabled": True, "inputSettings": settings})
+            made = c.request("CreateInput", {"sceneName": scene, "inputName": name, "inputKind": WINDOW_KIND,
+                                             "sceneItemEnabled": True, "inputSettings": WINDOW_SETTINGS})
             self._fit(c, scene, made.get("sceneItemId"))
             notes.append(_("Bildquelle angelegt: {name} (Szene „{scene}“)", name=name, scene=scene))
         elif scene:
@@ -5597,7 +5580,7 @@ class Recorder(threading.Thread):
         than the recording. Seen for certain (obsoverlay.old_fit) it is fitted again – never while OBS records; anything else is the
         user's and stays: then only a hint when the picture does not fill the recording."""
         self._picture_hint = ""
-        name = video_source(self._capture())[0]
+        name = WINDOW_SOURCE
         items = [i for i in c.request("GetSceneItemList", {"sceneName": self._picture_scene}).get("sceneItems", [])
                  if i.get("sourceName") == name]
         if len(items) != 1:
@@ -5756,14 +5739,14 @@ class Recorder(threading.Thread):
             c.close()
 
     def _overlay_on_top(self, c: ObsClient, notes: list):
-        """1.11.7: our overlay item above our picture source – a game capture chosen later is created on top of the
+        """1.11.7: our overlay item above our picture source – one made later is created on top of the
         scene, over the overlay. Only our own overlay item is moved (SetSceneItemIndex), never another source."""
         if self._overlay_item is None:
             return
         scene, item_id = self._overlay_item
         items = c.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", [])
         index = {i.get("sceneItemId"): i.get("sceneItemIndex", n) for n, i in enumerate(items)}
-        pic = next((i for i in items if i.get("sourceName") == video_source(self._capture())[0]), None)
+        pic = next((i for i in items if i.get("sourceName") == WINDOW_SOURCE), None)
         if pic is None or item_id not in index:
             return
         top = index[pic.get("sceneItemId")]
@@ -5774,14 +5757,12 @@ class Recorder(threading.Thread):
     def _place_overlay(self, c: ObsClient):
         """Move our image item over the overlay's place: the window item's transform (GetSceneItemList, read
         only) says where OBS draws the DBD window on the canvas, obsoverlay.overlay_transform does the maths;
-        nothing is sent while the transform is the one sent last or OBS has no picture of the window yet.
-        1.11.7: the item of the picture source in use – window or game capture."""
+        nothing is sent while the transform is the one sent last or OBS has no picture of the window yet."""
         if self._overlay_item is None or self._overlay_box is None:
             return
         scene, item_id = self._overlay_item
         items = c.request("GetSceneItemList", {"sceneName": scene}).get("sceneItems", [])
-        name = video_source(self._capture())[0]
-        win = next((i for i in items if i.get("sourceName") == name), None)
+        win = next((i for i in items if i.get("sourceName") == WINDOW_SOURCE), None)
         if win is None:
             return
         tf = obsoverlay.overlay_transform(win.get("sceneItemTransform") or {}, self._overlay_box)

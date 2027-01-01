@@ -2471,7 +2471,6 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
         return names[::-1]
     # 1.29.1 (user: "unübersichtlich, was gehört zu was"): an option that only counts with the one above lies under it
     for key, path in {"st.more.rec_merge": ["Sekunden davor mitspeichern", "Mit der Runde zu einer Datei verbinden"],
-                      "st.more.rec_game": ["Nur das DBD-Fenster", "Spielaufnahme von OBS verwenden"],
                       "st.more.rec_ov_map": ["Overlay ins Video"], "st.more.rec_audio_dbd": ["Ton"],
                       "st.more.rec_clip_notify": ["Sofort-Clip mit F8", "Kurze Meldung zeigen"], "st.more.rec_clip_dbd": ["Sofort-Clip mit F8"],
                       "st.more.yt_pl_clip": ["YouTube", "In Playlists einsortieren"]}.items():
