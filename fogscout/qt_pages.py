@@ -10,13 +10,13 @@ from PIL import Image, ImageDraw
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QIcon, QPainter, QPen
 from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QProgressBar,
-                               QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSlider, QStackedWidget,
+                               QPushButton, QRadioButton, QScrollArea, QSizePolicy, QSlider, QSpacerItem, QStackedWidget,
                                QStyle, QStyleOptionSlider, QTabWidget, QVBoxLayout, QWidget)
 
 from . import qt_icons, qt_theme
 from .qt_layouts import BlockColumns, FlowRow, HeadRows, RowBlock, TileGrid, WrapCheck, _natural, forget_items
 from .i18n import N_, _
-from .qt_common import SLIDER_MAX, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
+from .qt_common import PAGE_SUBTITLES, SLIDER_MAX, be_bare, guard_wheel, on_zoom, pixmap_from_pil, steady_scroll, _label, _tip, _card, _set, _scroll_page, page_head, set_glyph, TitleRow
 from .qt_views import ElideLabel, FactBox, Table, LogView, HotkeyButton, Chart, SwatchView, TilesView, DashboardView
 from .qt_views import HeatmapView, Heatmap, MapBars, CountBars
 from .overview import CHART_DAYS
@@ -25,6 +25,7 @@ from .pictures import open_picture
 
 
 THUMB_H = 170                     # px (logical) of the map picture on the overview
+THUMB_MINIMAL = 300, 900          # FSC-0081: … with "Minimal": at least, and as far as it grows with the window
 
 
 SETUP_W = 820                     # px (logical): widest step of the setup assistant
@@ -251,9 +252,10 @@ class OverviewPage(QWidget):
         self.setObjectName("page")
         self._post = post
         self._thumb_rev = None
+        self._thumb_h, self._thumb_pic, self._minimal = THUMB_H, None, False
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        scroll = QScrollArea()
+        scroll = self.scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         steady_scroll(scroll)
@@ -267,7 +269,10 @@ class OverviewPage(QWidget):
 
         # 1.24 (phase 2): title and purpose like every page – the state went to the foot of the navigation
         # (MainWindow.show_status), where every page shows it; the pill here showed it on the overview only
-        page.addLayout(page_head(_("Übersicht"), "overview"))
+        head = page_head(_("Übersicht"), "overview")
+        self.subtitle = head.itemAt(1).widget()
+        forget_items(head)
+        page.addLayout(head)
         # 1.24.5 (review): narrow window – the navigation shows only the state's sign; here the words again
         self.status_line = _label(cls="dim", wrap=True)
         self.status_line.setVisible(False)
@@ -281,7 +286,7 @@ class OverviewPage(QWidget):
 
         # the map on display: picture, name, values, actions
         card = self.map_card = _card()
-        cl = QHBoxLayout(card)
+        cl = self._map_lay = QHBoxLayout(card)
         cl.setContentsMargins(16, 16, 16, 16)
         cl.setSpacing(18)
         self.thumb = QLabel()
@@ -324,7 +329,8 @@ class OverviewPage(QWidget):
             ub.clicked.connect(lambda _c=False, a=action: self._post(a))
             ul.addWidget(ub)
         info.addWidget(self.unknown)
-        info.addStretch()
+        self._room = QSpacerItem(0, 0, QSizePolicy.Minimum, QSizePolicy.Expanding), QSpacerItem(0, 0)     # set_minimal
+        info.addSpacerItem(self._room[0])
         btns = FlowRow(spacing=6)                 # the buttons wrap instead of running out of the card
         self.buttons = {}
         for key in ("scan", "choose", "rotate", "toggle", "reject", "confirm", "layout", "floor", "power"):
@@ -333,8 +339,10 @@ class OverviewPage(QWidget):
             btns.addWidget(b)
             self.buttons[key] = b
         info.addLayout(btns)
+        info.addSpacerItem(self._room[1])
         cl.addLayout(info, 1)
-        cards = self._pairs()
+        self._map_words = info
+        cards = self._cards = self._pairs()
         page.addLayout(cards)
         cards.addWidget(card)
 
@@ -356,7 +364,8 @@ class OverviewPage(QWidget):
         swl.setContentsMargins(*qt_theme.PAD_CARD)
         swl.setSpacing(8)
         # 1.24 (phase 2): "Funktionen" – each box with what it does now below it (overview.switch_state)
-        swl.addWidget(TitleRow(_("Funktionen")))
+        self.switch_title = TitleRow(_("Funktionen"))
+        swl.addWidget(self.switch_title)
         # 1.28.3 (user: "nicht alles sauber in einer Reihe"): equal columns
         # 1.57.128 (draft E): a grid per group (overview.Switch.group) under its heading – the same columns in each
         self.switch_box = QVBoxLayout()
@@ -454,7 +463,7 @@ class OverviewPage(QWidget):
 
         # system values and the last rounds
         row = TileGrid(min_width=300, columns=2)  # side by side, below each other in a narrow window
-        sysc = _card()
+        sysc = self.sys_card = _card()
         self.sys_lay = QVBoxLayout(sysc)
         self.sys_lay.setContentsMargins(*qt_theme.PAD_CARD)
         self.sys_lay.addWidget(TitleRow(_("System")))
@@ -463,7 +472,7 @@ class OverviewPage(QWidget):
         self.sys_lay.addWidget(self.sys_note)
         self.sys_lay.addStretch()
         row.addWidget(sysc)
-        last = _card()
+        last = self.last_card = _card()
         self.last_lay = QVBoxLayout(last)
         self.last_lay.setContentsMargins(*qt_theme.PAD_CARD)
         self.last_lay.addWidget(TitleRow(_("Letzte Runden")))
@@ -496,6 +505,78 @@ class OverviewPage(QWidget):
         self.chart_grid.least_of = lambda: self.times_chart.wants() + edge if not self.times_card.isHidden() else 0
         self._charts_shown = None
         page_top.addStretch()
+
+    # ------------------------------------------------------------- "Minimal" (FSC-0081)
+    def set_minimal(self, on: bool):
+        """Only the map, large, and three switches; what the model does not send then is not there either."""
+        if on == self._minimal:
+            return
+        self._minimal, self._thumb_h, self._thumb_rev = on, THUMB_MINIMAL[0] if on else THUMB_H, None
+        self.thumb.setFixedSize(self._thumb_h + 12, self._thumb_h + 12)
+        self._map_side(False)
+        self.switch_title.setText(_("Im Spiel") if on else _("Funktionen"))
+        self.subtitle.setText(_("Status und aktuelle Map auf einen Blick") if on else _(PAGE_SUBTITLES["overview"]))
+        for w in (self.today_box, self.sys_card, self.last_card):
+            w.setVisible(not on)
+        # the switches stand under the words beside the large picture: one card fills the page, no second one below it
+        card, cards, words = self.switch_card, self._cards, self._map_words
+        if on:
+            cards.removeWidget(card)
+            words.insertWidget(words.count() - 1, card)              # below the buttons; the free room comes last then
+        else:
+            words.removeWidget(card)
+            cards.removeWidget(self.disc_card)
+            cards.addWidget(card)
+            cards.addWidget(self.disc_card)                          # the order from before
+        for room, free in zip(self._room, (not on, on)):
+            room.changeSize(0, 0, QSizePolicy.Minimum, QSizePolicy.Expanding if free else QSizePolicy.Fixed)
+        words.invalidate()
+        card.setProperty("class", "" if on else "card")
+        card.layout().setContentsMargins(*((0, 14, 0, 14) if on else qt_theme.PAD_CARD))
+        card.style().unpolish(card)
+        card.style().polish(card)
+
+    def _map_side(self, below: bool):
+        way = QBoxLayout.TopToBottom if below else QBoxLayout.LeftToRight
+        if self._map_lay.direction() != way:
+            self._map_lay.setDirection(way)
+            self._map_lay.setAlignment(self.thumb, Qt.AlignTop | (Qt.AlignHCenter if below else Qt.AlignLeft))
+
+    def _fit_map(self):
+        """"Minimal": the picture as large as the window has room for – beside the words while those keep their width, above
+        them in a narrow window."""
+        if not self._minimal:
+            return
+        m, view = self._map_lay.contentsMargins(), self.scroll.viewport().size()
+        inner = view.width() - 2 * 22 - m.left() - m.right() - 12                # (the card itself may still be wider than the page)
+        words = max(round(240 * qt_theme.current_zoom()), self._map_words.minimumSize().width())
+        high = view.height() - self.map_card.y() - m.top() - m.bottom() - 12 - 18
+        beside = inner - self._map_lay.spacing() - words
+        least, most = THUMB_MINIMAL
+        below = beside < least                                   # smaller the words would be higher than the picture
+        side = min(inner, least) if below else max(least, min(high, most, beside, inner // 2))
+        side = max(THUMB_H, side) // 4 * 4                       # not anew for every pixel
+        self._map_side(below)
+        if side != self._thumb_h:
+            self._thumb_h = side
+            self._paint_thumb()
+
+    def _paint_thumb(self):
+        """The map's picture at its size; with "Minimal" its frame is as large as the picture, whatever its shape."""
+        pic, h = self._thumb_pic, self._thumb_h
+        if pic is None:
+            self.thumb.clear()
+            return
+        h = h if pic.height >= pic.width else round(h * pic.height / pic.width)
+        pm = pixmap_from_pil(pic, max(1, h), self.devicePixelRatioF())                      # fits both ways
+        self.thumb.setPixmap(pm)
+        if self._minimal:
+            size = pm.deviceIndependentSize().toSize()
+            self.thumb.setFixedSize(size.width() + 12, size.height() + 12)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit_map()
 
     def _chart_card(self, title, widget):
         card = _card()
@@ -570,11 +651,8 @@ class OverviewPage(QWidget):
             box.setVisible(not empty)
         if o.thumb_rev != self._thumb_rev:
             self._thumb_rev = o.thumb_rev
-            if thumb is None:
-                self.thumb.clear()
-            else:
-                h = THUMB_H if thumb.height >= thumb.width else round(THUMB_H * thumb.height / thumb.width)
-                self.thumb.setPixmap(pixmap_from_pil(thumb, max(1, h), self.devicePixelRatioF()))   # fits both ways
+            self._thumb_pic = thumb
+            self._paint_thumb()
         for box, f in zip(self.facts, o.facts):
             box.show_fact(f)
         _set(self.note, o.note)
@@ -614,6 +692,7 @@ class OverviewPage(QWidget):
                 box.show_fact(o.week[i])
             card.setVisible(i < len(o.week))
         self._show_switches(getattr(o, "switches", None) or [])
+        self._fit_map()
         self._show_discover(o)
         self._show_system(o)
         self._show_rounds(o.rounds)
@@ -1771,6 +1850,7 @@ class _Arranged:
 
     # ---- 1.7.6 (user: "move the tab rows as I like"): the tabs of a row can be dragged; the order is remembered
     _tabsets = ()                          # [(tabs id, QTabWidget, {tab id: its widget})], set by the page
+    _front = ()                            # tab ids an older saved order does not know and that come first
     _applying = False                      # apply_tab_order is moving tabs: no posts
 
     @staticmethod
@@ -1795,6 +1875,7 @@ class _Arranged:
         user's order stays (before, any such list fell back to the built-in order)."""
         for tabs_id, tw, ids in self._tabsets:
             want = list(dict.fromkeys(str(i) for i in (saved or {}).get(tabs_id, []) if str(i) in ids))
+            want = [i for i in self._front if i in ids and i not in want] + want
             want += [i for i in ids if i not in want]
             if want == self._tab_ids(tw, ids):
                 continue

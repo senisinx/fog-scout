@@ -147,8 +147,8 @@ class _FakePystray:
         self.icons = []
 
         class MenuItem:
-            def __init__(self, text, action, default=False):
-                self.text, self.action, self.default = text, action, default
+            def __init__(self, text, action, default=False, visible=lambda item: True):
+                self.text, self.action, self.default, self.visible = text, action, default, visible
 
         class Menu:
             SEPARATOR = object()
@@ -189,6 +189,23 @@ def test_tray_menu_posts_actions_to_the_ui_thread(monkeypatch):
     assert len(icon.title) == 127
     t.stop()
     assert not icon.running and not t.active
+
+
+def test_tray_menu_names_only_pages_that_are_there(monkeypatch):
+    """FSC-0081: with "Minimal" two lines less; rebuilt when that changes."""
+    fake = _FakePystray()
+    monkeypatch.setitem(sys.modules, "pystray", fake.module)
+    t = Tray(lambda a: None, minimal=True)
+    t.update_menu()                                                  # no icon yet: harmless
+    assert t.start()
+    icon, rebuilt = fake.icons[0], []
+    icon.update_menu = lambda: rebuilt.append(1)
+    shown = lambda: [i.text for i in icon.menu.items if i is not fake.module.Menu.SEPARATOR and i.visible(i)]     # noqa: E731
+    assert shown() == ["Fenster öffnen", "Karte ein/aus", "Beenden"]
+    t.minimal = False
+    t.update_menu()
+    assert rebuilt == [1] and shown() == ["Fenster öffnen", "Karte ein/aus", "Statistik", "Aufnahmen", "Beenden"]
+    t.stop()
 
 
 def test_tray_without_package(monkeypatch):

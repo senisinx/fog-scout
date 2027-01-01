@@ -9298,4 +9298,33 @@ T = {
     'Clips löschen ({n})': '删除片段（{n}）',
     'Diese {n} Dateien von der Platte löschen?': '要从驱动器中删除这 {n} 个文件吗？',
     'Löscht alles Markierte von der Platte – nach Rückfrage.': '询问后，从驱动器中删除所有选中的文件。',
+    # FSC-0081: "Minimal / Alles" in the window
+    "Umfang":
+        "功能范围",
+    "Minimal":
+        "精简",
+    "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
+        "“精简”在游戏中只显示地图、地图名称和对局时间，也可以选择显示配装。对局仍会计数，已设置的比赛数据仍会读取。此时不会从画面读取分数和结果。",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
+        "已隐藏：统计、录像、计算器、1v1、计时器、服务器以及悬浮窗的其他部分。你的数据会保留。",
+    "Umstellen unter Einstellungen → Allgemein → Umfang.":
+        "可在“设置 → 常规 → 功能范围”中切换。",
+    "„{page}“ gibt es nur bei „Alles“.":
+        "“{page}”仅在“全部”中提供。",
+    "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
+        "对局和录制结束后切换。",
+    "Der Umfang konnte nicht umgestellt werden. Es bleibt alles, wie es war.":
+        "无法切换功能范围。一切保持原样。",
+    "Karte zeigen":
+        "显示地图",
+    "Rundenzeit zeigen":
+        "显示对局时间",
+    "Status und aktuelle Map auf einen Blick":
+        "状态和当前地图一览",
+    "{place}, Grösse {size} %, Deckkraft {opacity} %":
+        "{place}，大小 {size}%，不透明度 {opacity}%",
+    "Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.":
+        "你对这张地图的备注，输入时即保存。留空 = 无备注。",
+    "Gilt für alle Maps.":
+        "适用于所有地图。",
 }

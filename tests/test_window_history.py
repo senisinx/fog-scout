@@ -143,7 +143,8 @@ def test_every_way_to_a_page_lands_in_the_history_once(win, qapp):
     win.show_page("settings")                                                              # what "‹ Einstellungen" does
     _wait(qapp)
     assert win.history.top == ("settings", ("st.tab.general",)) and n() == 5
-    win.forms["settings"].tab_list.setCurrentRow(1)                                        # the list on the left
+    names = win.forms["settings"].tab_list
+    names.setCurrentRow([i for i in range(names.count()) if not names.item(i).isHidden()][1])                                        # the list on the left
     assert win.history.top == ("settings", ("st.tab.detect",)) and n() == 6
     win.show_page("settings")                                                              # where we are: nothing
     assert n() == 6

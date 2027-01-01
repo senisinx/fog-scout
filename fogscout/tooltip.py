@@ -748,6 +748,10 @@ TIPS = {
     'Ist Farming': 'Die markierten Runden der Liste sind Farming-Runden (und kein Custom Game mehr); ihre Aufnahmen wandern in den Ordner „Farming“. Zurück: „Farming an/aus“ unter „Letzte Runden“.',
     'Kein Farming': 'Die markierten Runden der Liste sind normale Runden – sie bleiben, wie sie sind, und werden nie wieder vorgeschlagen.',
     # 1.14: the overview's card "Schnell ein/aus" (overview.switches)
+    "Loadouts der Mitspieler": "Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre "
+        "Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder gesendet.",
+    "Karte zeigen": "Zeigt oder verbirgt die Karte.",
+    "Rundenzeit zeigen": "Rundentimer unter der Karte anzeigen",
     "Automatische Erkennung":
         "Erkennt die Map beim Match-Start am Banner und blendet die Karte ein. Aus: nur noch von Hand (Scannen, "
         "Map wählen). Dasselbe Häkchen steht unter Einstellungen → Erkennung.",

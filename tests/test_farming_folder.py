@@ -1062,7 +1062,7 @@ def test_the_bar_of_the_settings_counts_the_drive_of_the_recording_folder(page, 
     GiB = 1024 ** 3
     monkeypatch.setattr(recroots, "one_drive", lambda a, b: shared)
     monkeypatch.setattr(settingstate, "changes", lambda *_a: [])
-    monkeypatch.setattr(settingstate, "hotkey_facts", lambda _h: dict.fromkeys(("used", "total", "free", "double", "combos", "front"), 0))
+    monkeypatch.setattr(settingstate, "hotkey_facts", lambda *_a: dict.fromkeys(("used", "total", "free", "double", "combos", "front"), 0))
     for v, size in (("D", 20), ("E", 30)):
         recindex.save_index(sticks[v], [obsrec.Recording(t=T, file="a.mkv", end=T + 60, size=size * GiB, farming=v == "E")])
     page.settings.update(rec_limit_gb=100, hotkeys={})

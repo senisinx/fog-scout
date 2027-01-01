@@ -372,6 +372,8 @@ class QtShell:
         self.qt.on_slow = self.root.note
         self.qt.palette.permit_of = self._palette_permit_of       # FSC-0028 (Codex 04): the key is the one of the click
         self._tour_init()
+        self._scope_window()                     # FSC-0081: before the first page is shown or built
+        self.scope_changed += (self._scope_shown,)
         self.qt.setWindowTitle(f"Fog Scout {__version__}")
         if IS_WIN:                        # 1.9.1: the taskbar's icon, name and pin command without a shortcut
             from . import appid, autostart
@@ -427,12 +429,13 @@ class QtShell:
         if self._hist:
             self.root.after(WARM_EXTRA_RETRY_MS, self._qt_warm)
             return True
-        if not self.__dict__.get("_maps_warmed"):
+        if not self.__dict__.get("_maps_warmed") and not self._minimal():      # FSC-0081: its rounds are counted when it is opened
             self._maps_warmed = True
             self._qt_show_maps(force=True)
             return True
         self._extras_done = True
-        self._tiles_prewarm()
+        if not self._minimal():
+            self._tiles_prewarm()
         return False
 
     def _qt_warm(self):
@@ -461,11 +464,13 @@ class QtShell:
             if queue is None:
                 queue = self._warm_queue = list(self.qt.forms)
             if not queue:
-                if self._qt_warm_extras() and not self._hist:
+                if not self._qt_warm_extras():
+                    self._warm_rests = True              # _scope_shown starts it again
+                elif not self._hist:
                     self.root.after(WARM_STEP_MS, self._qt_warm)
                 return
             page = queue.pop(0)
-            form = self.qt.forms.get(page)
+            form = self.qt.forms.get(page) if self.qt.page_there(page) else None
             if form is not None:
                 reg, auto = self.__dict__.get("_qt_reg", {}), self._qt_auto
                 src = auto if page in self._qt_mod.AUTO_PAGES else reg
@@ -659,8 +664,9 @@ class QtShell:
             self.qt.build_all()                      # 1.8.72: the pages not visited yet
             reg, auto = self.__dict__.get("_qt_reg", {}), self._qt_auto
             for page, form in self.qt.forms.items():
-                src = auto if page in self._qt_mod.AUTO_PAGES else reg
-                self.qt.show_states(page, {k: ui_state(src[k]) for k in form.controls if k in src})
+                if self.qt.page_there(page):
+                    src = auto if page in self._qt_mod.AUTO_PAGES else reg
+                    self.qt.show_states(page, {k: ui_state(src[k]) for k in form.controls if k in src})
             self.qt.update_search_index()
         elif action in ("palette_open", "palette_pick", "palette_ask", "palette_ask_stats"):     # 1.26 (CR-004)
             self._palette_event(action, arg)
@@ -744,6 +750,8 @@ class QtShell:
                 from .picturedlg import PictureDialog
                 self._picture_from_unknown = False
                 PictureDialog(self, "", "", map_id=mid, variant=v)
+        elif action == "page_gone":                  # FSC-0081: MainWindow.show_page
+            self._page_gone(arg)
         elif action == "server_page":                # 1.2.15: "Server aus" on the overview → the server tab
             self.qt.show_page("server")
         elif action == "official_setup":             # 1.2.15: "noch keine Stats-Daten" → the card under "Mehr"
@@ -834,8 +842,12 @@ class QtShell:
             self._setup_waits(visible)
         if not (visible or force):
             return
+        self._scope_window()
         st = self._user_state()                       # 1.24: the state at the foot of the navigation, every page
-        q.show_status(st.kind, st.text)
+        if time.monotonic() < self._gone_note[0]:
+            q.show_status("done", self._gone_note[1])
+        else:
+            q.show_status(st.kind, st.text)
         q.show_status_rows(overview.status_rows(self, now, IS_WIN))                           # 1.57.80: OBS, server
         page = q.current_key()
         if page == "overview":
@@ -847,7 +859,9 @@ class QtShell:
         reg = self.__dict__.get("_qt_reg", {})
         keys = self._qt_mod.page_keys(page)
         if page == "settings" and hasattr(self, "link_vars"):
-            self._links_summary()                    # 1.57.89: how each connection is now
+            self._minimal_follow()
+            if not self._minimal():
+                self._links_summary()                # 1.57.89: how each connection is now
         if keys:
             states = {k: ui_state(reg[k]) for k in keys if k in reg}
             q.show_states(page, states)

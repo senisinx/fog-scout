@@ -9301,4 +9301,33 @@ T = {
     'Clips löschen ({n})': 'クリップを削除（{n}件）',
     'Diese {n} Dateien von der Platte löschen?': 'この {n} 個のファイルをドライブから削除しますか？',
     'Löscht alles Markierte von der Platte – nach Rückfrage.': '確認のあと、選択したものをすべてドライブから削除します。',
+    # FSC-0081: "Minimal / Alles" in the window
+    "Umfang":
+        "機能の範囲",
+    "Minimal":
+        "ミニマル",
+    "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
+        "「ミニマル」では、ゲーム内にマップ、マップ名、ラウンド時間だけを表示します。ロードアウトも追加できます。ラウンドは引き続き数えられ、設定済みのマッチデータも引き続き読み込まれます。ポイントと結果は画面から読み取りません。",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
+        "非表示：統計、録画、計算機、1v1、タイマー、サーバー、オーバーレイのその他の部分。データは残ります。",
+    "Umstellen unter Einstellungen → Allgemein → Umfang.":
+        "「設定 → 一般 → 機能の範囲」で切り替えられます。",
+    "„{page}“ gibt es nur bei „Alles“.":
+        "「{page}」は「すべて」でのみ使えます。",
+    "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
+        "ラウンドと録画が終わると切り替わります。",
+    "Der Umfang konnte nicht umgestellt werden. Es bleibt alles, wie es war.":
+        "機能の範囲を切り替えられませんでした。すべて元のままです。",
+    "Karte zeigen":
+        "マップを表示",
+    "Rundenzeit zeigen":
+        "ラウンド時間を表示",
+    "Status und aktuelle Map auf einen Blick":
+        "状態と現在のマップをひと目で",
+    "{place}, Grösse {size} %, Deckkraft {opacity} %":
+        "{place}、サイズ {size}%、不透明度 {opacity}%",
+    "Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.":
+        "このマップのメモ。入力中に保存されます。空欄 = メモなし。",
+    "Gilt für alle Maps.":
+        "すべてのマップに適用されます。",
 }

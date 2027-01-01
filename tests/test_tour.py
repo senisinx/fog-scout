@@ -1165,7 +1165,8 @@ def test_the_named_parts_exist(win):
 
 def test_every_kind_of_target_is_found(win, qapp):
     """Also those no station uses yet: around the navigation, a card and a row of the settings behind another area."""
-    st = [k for k, c in win._form("settings").controls.items() if c[0] == "check"]
+    form = win._form("settings")
+    st = [k for k, c in form.controls.items() if c[0] == "check" and form.areas.leads_to(k)]
     spots = [("nav", "search", ""), ("nav", "status", ""), ("nav", "log", ""), ("nav", "settings", ""), ("part", "map", "overview"),
              ("part", "tiles", "maps"), ("part", "search", "maps"), ("tab", "rec_clips_tab", "recordings"), ("key", st[0], "settings"), ("key", st[-1], "settings")]
     ch = tour.Chapter("all", "x", tuple(tour.Station(f"all.{i}", "x", "y " * 30, p, ((k, n),)) for i, (k, n, p) in enumerate(spots)))

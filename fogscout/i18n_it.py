@@ -9344,4 +9344,33 @@ T = {
     'Clips löschen ({n})': 'Elimina clip ({n})',
     'Diese {n} Dateien von der Platte löschen?': 'Eliminare questi {n} file dal disco?',
     'Löscht alles Markierte von der Platte – nach Rückfrage.': 'Elimina dal disco tutto ciò che è selezionato, dopo una conferma.',
+    # FSC-0081: "Minimal / Alles" in the window
+    "Umfang":
+        "Set di funzioni",
+    "Minimal":
+        "Minimale",
+    "„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout dabei nicht aus dem Bild.":
+        "«Minimale» mostra nel gioco solo la mappa, il suo nome e la durata del round e, se vuoi, anche i loadout. I round vengono ancora contati e i dati partita configurati ancora letti. Punti e risultato non vengono letti dall'immagine.",
+    "Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen Teile des Overlays. Deine Daten bleiben.":
+        "Nascosti: statistiche, registrazioni, calcolatore, 1v1, timer, server e le altre parti dell'overlay. I tuoi dati restano.",
+    "Umstellen unter Einstellungen → Allgemein → Umfang.":
+        "Si cambia in Impostazioni → Generale → Set di funzioni.",
+    "„{page}“ gibt es nur bei „Alles“.":
+        "«{page}» c'è solo con «Tutto».",
+    "Wird umgestellt, sobald Runde und Aufnahme zu Ende sind.":
+        "Cambia appena finiscono il round e la registrazione.",
+    "Der Umfang konnte nicht umgestellt werden. Es bleibt alles, wie es war.":
+        "Non è stato possibile cambiare il set di funzioni. Tutto resta com'era.",
+    "Karte zeigen":
+        "Mostra la mappa",
+    "Rundenzeit zeigen":
+        "Mostra la durata del round",
+    "Status und aktuelle Map auf einen Blick":
+        "Stato e mappa attuale in sintesi",
+    "{place}, Grösse {size} %, Deckkraft {opacity} %":
+        "{place}, dimensione {size}%, opacità {opacity}%",
+    "Deine Notiz zu dieser Map – wird beim Tippen gespeichert. Leer = keine Notiz.":
+        "La tua nota su questa mappa – salvata mentre scrivi. Vuoto = nessuna nota.",
+    "Gilt für alle Maps.":
+        "Vale per tutte le mappe.",
 }

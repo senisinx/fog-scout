@@ -6,6 +6,7 @@ it is shown. ``qt_settings`` builds the page from it, ``settingstate`` names wha
 """
 from __future__ import annotations
 
+from . import scope
 from .i18n import N_
 
 HOTKEY_GROUPS = (                  # 1.25: the hotkeys in groups (keys and bindings unchanged)
@@ -27,11 +28,12 @@ HOTKEY_NOTES = {
 }
 
 # area (its frame in the model) -> the sign in the list on the left (qt_icons)
-AREA_ICONS = {"st.tab.general": "sliders", "st.tab.detect": "scan", "st.tab.notify": "bell", "st.tab.rec": "video",
+AREA_ICONS = {"st.tab.map": "desktop", "st.tab.general": "sliders", "st.tab.detect": "scan", "st.tab.notify": "bell", "st.tab.rec": "video",
               "st.tab.data": "download", "st.tab.links": "link", "st.tab.hotkeys": "keyboard", "st.tab.about": "info"}
 PANEL_AREAS = ("st.tab.rec", "st.tab.hotkeys")        # these two have the board on the right (where there is room)
 
 OBS, OWN = "st.rec.with_obs", "st.rec.with_own"       # frames of the model: what counts for the picked source only
+APART, WITH_LOADOUTS = "mp.apart", "mp.with_loadouts"         # … while the map has a screen of its own, while the loadouts are on
 
 # the languages of the game by their own names, as DBD lists them (no translation needed)
 LANG_NAMES = {"en": "English", "de": "Deutsch", "fr": "Français", "es": "Español", "es-MX": "Español (México)", "it": "Italiano",
@@ -49,6 +51,7 @@ def _i(name, note, *controls, **opts):
     sub      what opens below the row; ``open``: it always stands there, without an arrow
     only     frame key: only for the picked recording source
     icon     a sign before the name; ``connection``: a line of the table of services
+    below    a second sentence, always there
     titles   card titles of the model that lead here (reveal)"""
     return ("item", name, note, dict(opts, c=controls))
 
@@ -80,7 +83,12 @@ GENERAL = (
        _i(N_("Bewegung im Fenster"), N_("Für die kleinen Bilder der Einführung und das Einblenden der Suche. Bei „Aus“ steht alles still."),
           ("combo", "st.motion", "seg"), label="st.motion.label"),
        _i(N_("Anordnung"), N_("Seiten, Reiter und Kästen wieder in der ursprünglichen Reihenfolge."),
-          ("button", "st.card_reset", N_("Zurücksetzen")), tips=("st.card_hint",))),
+          ("button", "st.card_reset", N_("Zurücksetzen")), tips=("st.card_hint",)),
+       _i(N_("Umfang"), N_("„Minimal“ zeigt im Spiel nur Karte, Map-Name und Rundenzeit, auf Wunsch auch Loadouts. Runden werden "
+                           "weiter gezählt, eingerichtete Match-Daten weiter eingelesen. Punkte und Ergebnis liest Fog Scout "
+                           "dabei nicht aus dem Bild."), ("combo", "st.scope", "seg"), label="st.scope.label",
+          live=("st.scope_note",), below=N_("Ausgeblendet: Statistik, Aufnahmen, Rechner, 1v1, Timer, Server und die übrigen "
+                                            "Teile des Overlays. Deine Daten bleiben."))),
     _g("st.start", N_("Programmstart"), N_("Was beim Anmelden und Minimieren geschieht."),
        _i(N_("Mit Windows starten"), N_("Startet nach der Anmeldung und wartet unten rechts bei der Uhr."),
           ("check", "st.autostart"), more=("st.autostart_info",)),
@@ -339,6 +347,26 @@ SPEC = (("tabs", (
     ("st.tab.links", N_("Verbindungen"), LINKS), ("st.tab.hotkeys", N_("Hotkeys"), HOTKEYS), ("st.tab.about", N_("Über"), ABOUT)),
     "areas"),)
 
+# FSC-0081: what stands on the page "Overlay" otherwise – this area is there with "Minimal" only, as the first one. Apart from
+# SPEC: it holds no setting of its own, and none of its rows counts as changed
+MAP = (
+    _g("st.map", N_("Anzeige im Spiel"), "",
+       _i(N_("Position"), "", ("combo", "ov.anchor"), label="ov.anchor.label"),
+       _i(N_("Grösse"), N_("Gilt für alle Maps."), ("slider", "ov.size", "{n}"), more=("ov.map_size",)),
+       _i(N_("Deckkraft"), "", ("slider", "mp.opacity", "{n}")),
+       _i(N_("Anordnen"), N_("Karte im Spiel mit der Maus ziehen."), ("button", "ov.test"), ("button", "ov.edit")),
+       _i(N_("Anzeigen auf"), "", ("combo", "ov.map_screen"),
+          label="ov.map_screen.label", only=APART)),
+    _g("st.map_loadouts", N_("Loadouts"), "",
+       _i(N_("Loadouts der Mitspieler"), N_("Im Match einmal Esc drücken – Fog Scout liest die Loadouts der anderen Survivor (als Killer ihre "
+                             "Opfergaben) aus dem Bild des Menüs und zeigt sie danach neben ihnen. Nichts wird gespeichert oder "
+                             "gesendet."), ("check", "mp.loadouts")),
+       _i(N_("Position"), "", ("combo", "ov.loadouts_pos"), label="ov.loadouts_pos.label", only=WITH_LOADOUTS),
+       _i(N_("Grösse"), "", ("slider", "mp.loadouts_size", "{n}"), only=WITH_LOADOUTS)),
+)
+MAP_TAB, FIRST_TAB = "st.tab.map", SPEC[0][1][0][0]
+PAGE = (("tabs", ((MAP_TAB, N_("Karte im Spiel"), MAP),) + SPEC[0][1], "areas"),)
+
 # the short words of a choice shown as segments or pictures, by the place of the entry
 SHORT = {"st.dark": (N_("Hell"), N_("Dunkel"), "OLED"), "st.more.rec_source": ("OBS", "Fog Scout"),
          "st.more.obs_own": (N_("Meine behalten"), N_("Eigenes Profil")),
@@ -411,3 +439,11 @@ def rows(items, area=None):
         elif it[0] == "item":
             yield area, it
             yield from rows(it[3].get("sub", ()), area)
+
+
+MAP_ROWS = frozenset(row_id(item) for _area, item in rows(MAP))
+
+
+def gone(minimal: bool, region: bool = False) -> frozenset:
+    """The rows that are not there with this scope. ``region``: a server region is set (scope.visible)."""
+    return scope.HIDDEN_SETTINGS - ({scope.SERVER} if region else set()) if minimal else MAP_ROWS

@@ -1480,26 +1480,27 @@ def test_the_settings_list_goes_above_the_tab_when_both_do_not_fit(qapp, keep):
     page = win.forms["settings"]
     areas = page.areas
     names, tabs = areas.list, areas.tabs
+    there = [i for i in range(names.count()) if not names.item(i).isHidden()]             # "Karte im Spiel": "Minimal" only
     from PySide6.QtCore import QPoint
 
     def rows():
         for _ in range(6):
             qapp.processEvents()
-        return {names.visualItemRect(names.item(i)).top() for i in range(names.count())}
+        return {names.visualItemRect(names.item(i)).top() for i in there}
     def place(w):
         return w.mapTo(areas, QPoint(0, 0))
-    assert len(rows()) == names.count() and place(areas.scroll).x() >= names.width()
+    assert len(rows()) == len(there) and place(areas.scroll).x() >= names.width()
     tabs.setCurrentIndex(tabs.count() - 1)                                 # "Über": lower than the list
     rows()
     assert place(areas.head).y() == 0
     win.resize(560, 800)
     tops = rows()
-    assert place(areas.scroll).x() == 0 and len(tops) < names.count()
-    rects = [names.visualItemRect(names.item(i)) for i in range(names.count())]
+    assert place(areas.scroll).x() == 0 and len(tops) < len(there)
+    rects = [names.visualItemRect(names.item(i)) for i in there]
     assert all(names.viewport().rect().contains(r) for r in rects)         # nothing of the list is cut off
     assert place(areas.head).y() >= names.height()
     win.resize(1200, 800)
-    assert len(rows()) == names.count() and place(areas.scroll).x() >= names.width()
+    assert len(rows()) == len(there) and place(areas.scroll).x() >= names.width()
 
 
 def test_a_checked_button_keeps_the_weight_of_its_text():
@@ -2439,7 +2440,7 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
     page = keep(qt_window.FormPage(lambda a, arg=None: None, "Einstellungen", qt_window.SPECS["settings"], "settings"))
     tabs = {k: c for k, c in page.controls.items() if c[0] == "tab"}
     tw = next(iter(tabs.values()))[1]
-    assert [tw.tabText(i) for i in range(tw.count())] == ["Allgemein", "Erkennung", "Meldungen", "Aufnahmen",
+    assert [tw.tabText(i) for i in range(tw.count()) if tw.isTabVisible(i)] == ["Allgemein", "Erkennung", "Meldungen", "Aufnahmen",
                                                           "Match-Daten", "Verbindungen", "Hotkeys", "Über"]
     where = {}
     for key, (kind, head, _x) in page.controls.items():
@@ -2447,7 +2448,7 @@ def test_the_settings_page_is_split_into_tabs_with_its_cards(qapp, keep):
             t = qt_window._tab_of(head)
             where[key] = tw.tabText(tw.indexOf(t[0][1])) if t else None
     recs = ["st.more.rec", "st.rec.when", "st.rec.picture", "st.rec.sound", "st.rec.clips", "st.rec.cleanup"]
-    assert where == {"st.look": "Allgemein", "st.start": "Allgemein", "st.updates": "Allgemein",
+    assert where == {"st.map": "Karte im Spiel", "st.map_loadouts": "Karte im Spiel", "st.look": "Allgemein", "st.start": "Allgemein", "st.updates": "Allgemein",
                      "st.more.backup": "Allgemein",
                      "st.detect": "Erkennung", "st.det_tech": "Erkennung", "st.langs": "Erkennung", "st.more.own": "Erkennung", "st.notify": "Meldungen",
                      "st.hotkeys": "Hotkeys", "st.more.official": "Match-Daten", "st.more.farming": "Match-Daten",
@@ -3020,6 +3021,7 @@ def test_the_pages_are_built_when_first_needed_and_keep_the_users_order(qapp, ke
     assert pending[:2] == ["overlay", "settings"] and "log" in pending and "stats" not in pending   # no layout
     first = [key for key, _title, _groups in qt_window.SPECS["settings"][0][1]]      # FSC-0118: the areas are dragged
     assert len(first) >= 2
+    first.remove("st.tab.map")                                                # an order from before this area was there
     win.set_tab_order({"settings": {first[0]: list(reversed(first))}})
     win.apply_theme(True, 1.0)
     stand_in = win._pages["settings"]
@@ -3028,7 +3030,7 @@ def test_the_pages_are_built_when_first_needed_and_keep_the_users_order(qapp, ke
     assert isinstance(page, FormPage) and win.stack.currentWidget() is page and win._pages["settings"] is page
     assert win.stack.indexOf(page) == win.stack.indexOf(stand_in) or win.stack.indexOf(stand_in) == -1
     [(_id, tw, ids)] = page._tabsets
-    assert page._tab_ids(tw, ids) == list(reversed(first)) and page.styleSheet() == win._qss
+    assert page._tab_ids(tw, ids) == ["st.tab.map", *reversed(first)] and page.styleSheet() == win._qss
     assert posted[-1] == ("page", "settings") and "settings" not in win.pending_pages()
     assert win.forms["overlay"] is win.forms["overlay"] and win.stack.indexOf(win.forms["overlay"]) >= 0
     n = len(win.pending_pages())

@@ -1586,7 +1586,7 @@ def test_the_statistics_tabs_are_short_and_the_last_rounds_come_second(app_root)
         app._stats_render_tab()
         assert len(app.stats_last.get_children()) == 1
         tabs = [c[1] for k, c in app.qt.forms["settings"].controls.items() if c[0] == "tab"]   # 1.8.90
-        assert tabs and tabs[0].count() == 8 and not hasattr(app, "more_btn")   # 1.57.85: + "Über"
+        assert tabs and sum(map(tabs[0].isTabVisible, range(tabs[0].count()))) == 8 and not hasattr(app, "more_btn")   # 1.57.85: + "Über"
     finally:
         app.quit()
 
