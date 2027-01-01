@@ -262,6 +262,42 @@ class ScopeSwitch(QWidget):
         self.seg.setCurrentIndex({scope.MINIMAL: 0, scope.ALL: 1}.get(mode, -1))
 
 
+class ScopeNote(QFrame):
+    """Below the title while the switch waits for the end of the round, or when it could not be saved. Test round 2.0 ("kommt nur
+    dieser kleiner hinweis"): a card with a sign – as a small grey line it was overlooked."""
+
+    def __init__(self):
+        super().__init__()
+        self.setProperty("class", "card")
+        self.setProperty("found", "true")              # the card's edge in the accent
+        row = QHBoxLayout(self)
+        row.setContentsMargins(*qt_theme.PAD_CARD)
+        row.setSpacing(12)
+        self.sign, self.words = QLabel(), _label(cls="h2", wrap=True)
+        row.addWidget(self.sign, alignment=Qt.AlignTop)
+        row.addWidget(self.words, 1)
+        self._waits = True
+        on_zoom(self, lambda _z: self._paint_sign())
+        self.setVisible(False)
+
+    def text(self) -> str:
+        return self.words.text()
+
+    def _paint_sign(self):
+        c = qt_theme.colours(qt_theme.current_dark())
+        self.sign.setPixmap(qt_icons.pixmap("timer" if self._waits else "warning", c["accent" if self._waits else "warn"],
+                                            qt_theme.icon_px(qt_theme.ICON["m"]), self.devicePixelRatioF() or 1.0))
+
+    def show_note(self, text: str, waits: bool):
+        if text and (text != self.text() or waits != self._waits):
+            self._waits = waits
+            _set(self.words, text)
+            self._paint_sign()
+        elif not text:
+            _set(self.words, "")
+        self.setVisible(bool(text))
+
+
 class OverviewPage(QWidget):
     PAIR_W = 1100                    # px (× zoom): FSC-0116 from this width of each on, two cards stand side by side
     # FSC-0094: what the introduction can point at here (tour.Station, kind "part"); None while it is not made
@@ -308,8 +344,7 @@ class OverviewPage(QWidget):
         forget_items(head)
         self.scope_switch = ScopeSwitch(post)      # FSC-0081 (user): to "Minimal" and back from the first page
         page.addLayout(_beside_title(head, self.scope_switch))
-        self.scope_note = _label(cls="dim", wrap=True)
-        self.scope_note.hide()
+        self.scope_note = ScopeNote()
         page.addWidget(self.scope_note)
         # 1.24.5 (review): narrow window – the navigation shows only the state's sign; here the words again
         self.status_line = _label(cls="dim", wrap=True)
@@ -677,8 +712,7 @@ class OverviewPage(QWidget):
         self.ask.show_question(getattr(o, "ask", None))
         self.hint.show_hint(getattr(o, "hint", None))
         self.scope_switch.show_scope(getattr(o, "scope", ""))
-        _set(self.scope_note, getattr(o, "scope_note", ""))
-        self.scope_note.setVisible(bool(self.scope_note.text()))
+        self.scope_note.show_note(getattr(o, "scope_note", ""), getattr(o, "scope_waits", True))
         _set(self.map_name, getattr(o, "headline", "") or o.map_label or _("Noch keine Map"))
         self.map_title.setVisible(bool(o.map_label))
         self._show_ops(getattr(o, "ops", None) or [])

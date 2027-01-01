@@ -239,7 +239,9 @@ def test_the_switch_has_its_room_in_every_window(qapp, keep, lang):
                     assert b.width() >= b.sizeHint().width() and b.text()
                 assert page.rect().contains(seg) and not seg.intersects(title), (zoom, size, seg, title)
                 assert seg.bottom() < place(page.scope_note).top() <= place(page.scope_note).bottom() < place(page.map_card).top()
-                assert page.scope_note.height() >= page.scope_note.heightForWidth(page.scope_note.width())
+                words = page.scope_note.words
+                assert words.height() >= words.heightForWidth(words.width()) and not page.scope_note.sign.pixmap().isNull()
+                assert page.scope_note.width() >= page.map_card.width() - 1                  # as wide as the cards below it
                 if size[0] > 1500:
                     assert seg.left() > title.left() + 300 and seg.right() > page.width() - 80                     # at the right end
     finally:
