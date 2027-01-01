@@ -242,14 +242,15 @@ def preview_place(gw: int, gh: int, anchor: str, pos_x: float, pos_y: float, mar
 
 def preview_rect(gw: int, gh: int, anchor: str, pos_x: float, pos_y: float, height_frac: float,
                  margin_frac: float, keep_in_bar: bool, aspect: float, info_rows: int = 0, drop: int = 0,
-                 grow: bool = False, lift: int = 0, fill: bool = False, same: bool = False):
+                 grow: bool = False, lift: int = 0, fill: bool = False, same: bool = False, stacked: int = 1):
     """Where the overlay sits on a full-screen DBD of gw × gh (the overlay tab's preview, since 1.61): (x, y, w,
     h, map_h) – the same rules as App._place_overlay for the common case (no window mode, no bars above/below).
     ``aspect`` = map width / height, ``info_rows`` = lines below the map (timer counts double), ``drop`` = room
     of the system values above the map (1.64), ``fill`` (1.11.12) = as wide as the bar (fill_bar), ``same``
-    (1.57.161) = outside a bar no map wider than the size asked for (same_size)."""
+    (1.57.161) = outside a bar no map wider than the size asked for (same_size), ``stacked`` (2.0.1) = floors one
+    below the other (Midwich: 2), each as big as one map."""
     margin = int(gh * margin_frac)
-    height = int(gh * min(0.9, max(0.05, height_frac)))
+    height = int(gh * min(0.9, max(0.05, height_frac) * stacked))
     height = max(40, min(height, gh - drop - lift - 2 * margin))
     bar = bar_width(gw, gh)
 

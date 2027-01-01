@@ -1656,9 +1656,9 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
         from . import preview
         o = self.settings["overlay"]
         _gx, _gy, gw, gh = self._game_rect()
-        pic = None
+        pic, stacked = None, 1
         if o.get("show_map", True):
-            pic = self._overview_thumb() if self.current else None
+            pic, stacked = self._preview_map() if self.current else (None, 1)
             pic = pic or self._preview_sample()
         m = self.catalog.maps.get(self.current[0]) if self.current else None
         if m is None and pic is not None:                  # the sample picture: the catalog's first map
@@ -1710,7 +1710,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                      if o.get("show_duel", False) else None)                    # 1.57.125: the 1v1 scoreboard
         layout_ti = ((lambda gh, avail: timers_picture(o, timer_items, gh, avail, accent, bool(self.overlay.editing)))
                      if timer_items else None)
-        key = (gw, gh, repr(sorted((k, v) for k, v in o.items() if not isinstance(v, dict))), hud_side,
+        key = (gw, gh, stacked, repr(sorted((k, v) for k, v in o.items() if not isinstance(v, dict))), hud_side,
                bool(self.overlay.editing), accent,
                repr(rows), repr(today_rows), repr(self.settings.get("sysinfo_pos")), id(pic), caption, repr(info),
                repr(hud_pic[1]) if hud_pic else None,
@@ -1725,7 +1725,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                                           self.settings.get("sysinfo_pos"), pic, caption, info, self._map_height(),
                                           music, today_rows, bool(self.overlay.editing), accent, upnext, fits,
                                           inputs=layout_in, loadouts=layout_lo, charts=layout_ch, hud_pic=hud_pic,
-                                          timers=layout_ti, duel=layout_du, zones=zones)
+                                          timers=layout_ti, duel=layout_du, zones=zones, stacked=stacked)
             self._preview_cache = cached = (key, layers, tuple(round(v / f) for v in rect), f, fits, zones)
         _key, layers, (x, y, w, h), f, fits, zones = cached
         boxes = [(name, (round(lx / f), round(ly / f), round(img.width / f), round(img.height / f)))
@@ -1746,6 +1746,21 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
                 "locked": sorted(self._locked_names()),                  # 1.46: the editor's locks
                 "layout_key": self.settings.get("layout_key") if self.settings.get("layout_per_size", True) else "",
                 "limits_same": bool(o.get("bar_limits_same", False))}
+
+    def _preview_map(self) -> tuple:
+        """(picture, floors in it) of the map on display for the preview. 2.0.1 (user: Midwich stands in the game with
+        both floors one below the other, the preview showed one): a map with floors as the overlay shows it now –
+        all of them or the one chosen; kept until that changes."""
+        if not self.overlay.floors():
+            self._preview_floors = None
+            return self._overview_thumb(), 1
+        full, stacked = self.overlay.floor_picture()
+        kept = getattr(self, "_preview_floors", None)
+        if kept is None or kept[0] is not full:
+            small = full.copy()
+            small.thumbnail((480, 480 * stacked))
+            kept = self._preview_floors = (full, small)
+        return kept[1], stacked
 
     def _preview_last(self) -> tuple:
         """The line "Zuletzt hier" for the preview: the one on display, else a sample of the same shape."""
