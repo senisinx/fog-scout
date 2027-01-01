@@ -2748,7 +2748,8 @@ class Recorder(threading.Thread):
         with self._use_lock:
             self._going = None
 
-    def _delete_one(self, t, file="", meant=None, place=""):
+    def _delete_one(self, t, file="", meant=None, place="", copied=False):
+        """``copied``: the original of a copy that was deleted, so only the files that copy was made of, no other of that name."""
         folder = self.folder_of(place, fresh=True)
         if folder is None:
             self._away(place)
@@ -2758,6 +2759,10 @@ class Recorder(threading.Thread):
             return
         recs = load_index(folder, strict=True)
         hit = self._entry_of(recs, t, file)
+        move = recroots.move_of(hit) if copied and hit is not None else None
+        if copied and not (move and move.files):
+            return
+        of = {f[0]: f[4] for f in move.files} if move else {}
         if hit is None or not self._by_hand(folder, at, hit, N_("Aufnahme nicht gelöscht ({error}): {file}")):
             return
         gone, shared = [], shared_files(folder, recs, [hit])
@@ -2767,7 +2772,7 @@ class Recorder(threading.Thread):
                 if p and os.path.normcase(os.path.abspath(p)) not in shared:                # 1.57.174: another entry has it too
                     try:
                         self._still_there(folder, at)
-                        fsops.delete_inside(folder, p)                    # 1.33.5 (S2): and no link out of it
+                        fsops.delete_inside(folder, p, of.get(n))         # 1.33.5 (S2): and no link out of it
                         gone.append(n)
                     except FileNotFoundError:
                         pass

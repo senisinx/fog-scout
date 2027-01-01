@@ -725,6 +725,22 @@ def test_the_copy_that_is_deleted_takes_its_original_along(sticks, monkeypatch):
     assert _files(sticks["D"]) == _files(sticks["E"]) == [] and _listed(r) == []
 
 
+def test_deleting_the_copy_leaves_another_file_of_that_name_alone(sticks, monkeypatch):
+    monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
+    _round(sticks["D"])
+    r = _start(sticks)
+    _go(r)
+    path = os.path.join(sticks["D"], "a.mkv")
+    os.remove(path)
+    with open(path, "wb") as fh:
+        fh.write(b"another one")
+    r.delete(T, "a.mkv", r.meant("a.mkv", "e|rec"), "e|rec")
+    _work(r)
+    _work(r)
+    with open(path, "rb") as fh:
+        assert fh.read() == b"another one" and _files(sticks["E"]) == []
+
+
 def test_after_a_restart_too(sticks, monkeypatch):
     monkeypatch.setattr(farmmove, "SETTLE_S", 1e9)
     _round(sticks["D"])
