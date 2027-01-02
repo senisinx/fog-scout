@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Fog Scout si chiude in modo pulito 2.0.9** – Ogni tanto Fog Scout andava in crash proprio nell'ultimo istante della chiusura. A quel punto era già tutto salvato. Ora si chiude e basta.
 - **Meno memoria all'apertura delle registrazioni 2.0.8** – Aprire una registrazione nel lettore o nell'editor delle clip occupa per un momento molta meno memoria, e la striscia di anteprima compare un po' prima.
 - **Le clip dei segni rispettano l'audio scelto 2.0.7** – Le clip create dai segni di una partita hanno solo l'audio scelto per le clip. Finora contenevano Discord e il microfono anche se disattivati. Le clip già create così restano come sono.
 - **Il sottofondo a parte 2.0.6** – Accanto a «DBD» puoi registrare anche tutto il resto che il PC riproduce, su una traccia separata: Impostazioni → Registrazioni → Suono → «Sottofondo». È disattivato finché non lo attivi e nell'editor di clip puoi abbassarlo o escluderlo.
