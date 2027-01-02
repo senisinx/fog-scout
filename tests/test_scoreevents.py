@@ -448,3 +448,10 @@ def test_score_events_are_seen_in_the_same_pictures_as_with_the_plain_count():
     answers = [plain(p) for p in parts]
     assert [worker.score_shown(p) for p in parts] == answers
     assert True in answers and False in answers
+
+
+@pytest.mark.parametrize("shape", [(0, 0, 3), (0, 5, 3), (5, 0, 3), (1, 1, 3)])
+def test_an_empty_picture_shows_no_score_events(shape):
+    from fogscout import scoreevents
+    part = np.zeros(shape, np.uint8)
+    assert worker.score_shown(part) is False and scoreevents.find_rows(part) == []
