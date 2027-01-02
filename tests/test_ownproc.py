@@ -395,6 +395,62 @@ def test_a_stream_that_gives_nothing_is_told_and_fills_no_memory(monkeypatch, si
     assert max(len(mixer.rest._waiting), len(mixer.rest._taken)) <= ownproc.Rest.UNSURE + 2
 
 
+def _steady(mixer, packets):
+    import numpy
+    t = numpy.arange(packets * 480) / 48000
+    mixer.game = (0.1 * numpy.stack([numpy.sin(2 * numpy.pi * 410 * t), numpy.cos(2 * numpy.pi * 410 * t)], 1)).astype("f4").reshape(packets, 960)
+
+
+def _late(monkeypatch, mixer, late):
+    """The game's own stream tells ``late(i)`` seconds more for its packet i."""
+    real = mixer.open
+
+    def open_(what, event, real_=False):
+        source = real(what, event, real_)
+        if what[0] != ownproc.ONLY_PROCESS:
+            return source
+        return types.SimpleNamespace(close=source.close, packets=lambda: ((b + late(round(b * 100)), n, d) for b, n, d in source.packets()))
+    monkeypatch.setattr(ownproc, "Source", open_)
+    mixer.rest = ownproc.Rest((ownproc.ALL_BUT_TWO, 21, 55), 1)
+
+
+def test_a_place_farther_off_than_can_be_told_is_never_taken(monkeypatch):
+    """Last review of FSC-0142: three packets whose time is 6 ms late move the order by three – the tone would go in part at the nearest
+    place that is looked at. Nothing is given out there, and it is told."""
+    mixer = Mixer(monkeypatch, 0, music=0, packets=700)
+    _steady(mixer, 700)
+    _late(monkeypatch, mixer, lambda i: 0.006 if i in (20, 40, 60) else 0)
+    try:
+        heard = mixer.heard()
+    except wincom.ComError:
+        heard = {}
+    assert not any(heard.get(i) for i in heard if i > 70)
+
+
+def test_one_loud_moment_moves_no_place_unseen(monkeypatch):
+    """… the game is heard once, the music once, two packets later, with the very same sound: neither is given out for the other."""
+    import numpy
+    mixer = Mixer(monkeypatch, 0, game=0, music=0, packets=120)
+    hit = numpy.random.default_rng(3).normal(0, 0.1, 960).astype("f4")
+    mixer.game, mixer.music = numpy.zeros((120, 960), "f4"), numpy.zeros((120, 960), "f4")
+    mixer.game[20], mixer.music[22] = hit, hit
+    heard = mixer.heard()
+    assert not heard.get(20) and (not heard.get(22) or mixer.far(heard, 22, mixer.music) < 2 / 32768)
+
+
+def test_what_was_not_looked_at_is_not_given_out(monkeypatch):
+    """… the game's own stream stops and the game begins: what could not be compared is silence."""
+    import numpy
+    mixer = Mixer(monkeypatch, 0, game=0, music=0, lost=range(100, 2000), packets=600)
+    mixer.game = numpy.zeros((600, 960), "f4")
+    mixer.game[100:] = numpy.random.default_rng(4).normal(0, 0.1, (500, 960)).astype("f4")
+    with pytest.raises(wincom.ComError):
+        heard = {}
+        while mixer.now < 600:
+            heard.update(mixer.heard(mixer.now + 10))
+    assert not any(heard.values()) and mixer.now <= 100 + ownproc.Rest.UNSURE + 20
+
+
 def test_a_fault_of_the_background_is_its_own(monkeypatch):
     """Whatever goes wrong in taking the game off: the track is silent and says so, the recording goes on (Track.run knows ComError only)."""
     mixer = Mixer(monkeypatch, 0, packets=100)
@@ -437,7 +493,8 @@ def test_what_comes_late_belongs_where_it_was_heard_not_into_the_pause(sound):
             clock.paused = sound.now
         elif sound.now >= 4.0 and clock.paused:
             clock.begin += sound.now - clock.paused
-            clock.resumed, clock.paused = sound.now, 0.0
+            clock.pauses += ((clock.paused, sound.now),)
+            clock.paused = 0.0
         elif sound.now >= 5.0 and not clock.ended.is_set():
             end(clock, sound.now)
     sound.at_time = at_time
@@ -841,6 +898,43 @@ def test_what_is_heard_in_a_pause_is_left_out_and_no_silence_put_in(sound):
     sound.at_time = at_time
     track = sound.run("mic", clock)
     assert track.seconds == pytest.approx(clock.end - clock.begin, abs=1 / 48) and clock.begin > 2.9 and track.silence < 0.2 * ownproc.SOUND_RATE
+
+
+def test_two_pauses_close_together_keep_every_sound_where_it_was_heard(sound):
+    """Last review of FSC-0142: a pause of 50 ms, and another right after: what was heard in the first never lands before it, and what
+    was heard between them is there."""
+    clock = begun()
+
+    class Heard:
+        at = 0.0
+
+        def packets(self):
+            while self.at + 0.11 <= sound.now:
+                yield self.at, 480, 1000 + round(self.at * 100)
+                self.at += 0.01
+
+        def close(self):
+            pass
+    sound.source = lambda _what: Heard()
+
+    def pause(on):
+        if on and not clock.paused:
+            clock.paused = sound.now
+        elif not on and clock.paused:
+            clock.pauses += ((clock.paused, sound.now),)
+            clock.begin += sound.now - clock.paused
+            clock.paused = 0.0
+
+    def at_time():
+        pause(1.0 <= sound.now < 1.05 or 1.10 <= sound.now < 2.0)
+        if sound.now >= 3.0 and not clock.ended.is_set():
+            end(clock, sound.now)
+    sound.at_time = at_time
+    clock.game = 55
+    sound.run("other", clock)
+    written = [d - 1000 for _n, d in sound.file.parts if d]
+    assert not [i for i in written if 100 < i < 104 or 111 < i < 199] and {97, 98, 107, 108, 205, 250} <= set(written)
+    assert written == sorted(written)
 
 
 def test_a_game_that_is_always_ahead_does_not_hold_the_loop(monkeypatch):

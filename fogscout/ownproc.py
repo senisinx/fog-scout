@@ -787,7 +787,7 @@ class Rest:
     other's sound can have, it is taken off at the one where the least is left. What is given out waits DELAY packets for that. As long
     as it cannot be taken off for certain there is silence, never the other's sound; after UNSURE packets of it a ComError, REST."""
     PACKET = SOUND_RATE // 100
-    PLACES = (-2, -1, 0, 1, 2)                       # in packets
+    PLACES = (-3, -2, -1, 0, 1, 2, 3)                # in packets; the outermost only show that it is farther off than can be told
     DELAY = 10
     SETTLES = 10                                     # after the beginning, and after a gap: one of them may still lack what the other has
     UNSURE = 300
@@ -826,7 +826,7 @@ class Rest:
             at = 0 if last is None else last[0] + round((began - last[1]) * SOUND_RATE / count)
             if self._ends[which]:                    # one after the other whatever the clock says, unless some are missing
                 at = max(at, last[0] + 1)
-            if self._ends[which] is None or at > last[0] + 1:
+            if self._ends[which] is None or at > last[0] + 1:      # the beginning, or some are missing
                 self._from = at + self.SETTLES       # the place may be another one now: what was heard before says nothing about it
                 self._forget()
                 self._looked = max(self._looked, at - self.PLACES[0] - 1)      # … nor does any packet from before it
@@ -852,17 +852,17 @@ class Rest:
                 self._apart[k] = self._apart[k] * fades + apart
                 self._chance[k] = self._chance[k] * fades + (left[k] - left[here] - apart) ** 2
         best = min(self.PLACES, key=self._left.get)
-        if best != here:                             # what is known of the old place says nothing about this one
-            if self._heard > self.FAINT ** 2 * self._whole:            # unless next to nothing of it is there: it was at a wrong place
-                self._from = max(self._from, at + self.SETTLES)
-            self.place = best
-            self._other_place()
+        if self._left[here] - self._left[best] > self.FAINT ** 2 * self._whole:      # less is chance, and not to be heard
+            self.place, self._from = best, max(self._from, at + self.SETTLES)
+            self._other_place()                      # what is known of the old place says nothing about this one
 
     def _sure(self) -> bool:
         """With its sound at a wrong place, as much more is left as the two places differ – unless the rest of the sound does that
         by chance. Sure: every other place is worse by half of that, and chance is SURE times too small for it. A place where its
         sound is next to the same may be any."""
         here = self._left[self.place]
+        if self.place in (self.PLACES[0], self.PLACES[-1]):
+            return False
         for k in self.PLACES:
             apart = self._apart[k]
             if apart > self.FAINT * self._whole and (self._left[k] - here < apart / 2 or apart / 2 < self.SURE * math.sqrt(self._chance[k])):
@@ -878,7 +878,8 @@ class Rest:
     def _packets(self):
         self._read(self._one, 1, self._taken)
         self._read(self._all, 0, self._waiting)
-        if max(len(self._waiting), len(self._taken)) > self.UNSURE:      # nothing comes from one of them
+        ends = [e[0] for e in self._ends if e]
+        if max(len(self._waiting), len(self._taken), max(ends, default=0) - min(ends, default=0)) > self.UNSURE:
             raise com.ComError(REST, 0)
         if None in self._ends:
             return
@@ -891,8 +892,8 @@ class Rest:
             if newest - at < self.DELAY:
                 break
             began, whole, _loud = self._waiting.pop(at)
-            known = at >= self._from and at + self.place in self._taken and self._sure()
-            self._unsure = 0 if known or whole is None else self._unsure + 1
+            known = self._from <= at <= self._looked and at + self.place in self._taken and self._sure()
+            self._unsure = 0 if known else self._unsure + 1 if whole else self._unsure
             if self._unsure > self.UNSURE:
                 raise com.ComError(REST, 0)
             self._given = self._without(whole, self._taken[at + self.place][1]) if known and whole else None
@@ -964,7 +965,7 @@ class Clock:
         self.begin = self.end = 0.0
         self.begun, self.ended = threading.Event(), threading.Event()
         self.paused = 0.0                                              # since when it is paused; 0: it is not
-        self.resumed = 0.0                                             # when it last went on: what began before that was in the pause
+        self.pauses: tuple = ()                                        # (from, to) of those that are over: what is heard comes late (Rest)
         self.discord, self.two_discords = 0, False
         self.game = 0                                                  # game_pid()'s answer; 0: not asked, or it is not the game's window
         self.muted: set = set()                                        # the tracks that listen to nothing any more (Orders.muted)
@@ -1111,10 +1112,11 @@ class Track(threading.Thread):
             except com.ComError as e:
                 self._silent = e.call == REST
                 return False
-            paused = self._clock.paused
-            if out is None or (began >= paused if paused else began < self._clock.resumed):      # the background comes later than it was heard
-                continue
-            gap, skip = fit_sound(out.written, round((began - self._clock.begin) * SOUND_RATE), count)
+            pauses, begin, paused = self._clock.pauses, self._clock.begin, self._clock.paused
+            if out is None or (paused and began >= paused) or any(a <= began < b for a, b in pauses):
+                continue                                               # the background comes later than it was heard: by when it began
+            begin -= sum(b - a for a, b in pauses if began < a)        # … and where the file was then
+            gap, skip = fit_sound(out.written, round((began - begin) * SOUND_RATE), count)
             self._silence(out, gap)
             self.cut += skip
             out.write(min(count - skip, self._clock.samples() - out.written), data and data + skip * SAMPLE)
@@ -1212,7 +1214,7 @@ class Recording:
             clock.paused = now
         else:
             self._slots.begin += now - clock.paused
-            clock.resumed = now
+            clock.pauses += ((clock.paused, now),)
             clock.begin = self._slots.begin                            # before ``paused``: a track asks for that first
             clock.paused = 0.0
         say("running", **self.numbers(now))
