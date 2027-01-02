@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import ctypes
 import json
+import math
 import os
 import queue
 import re
@@ -33,7 +34,7 @@ import shutil
 import sys
 import threading
 import time
-from ctypes import byref, c_int32, c_int64, c_ubyte, c_uint32, c_uint64, c_void_p, c_wchar_p
+from ctypes import byref, c_int16, c_int32, c_int64, c_ubyte, c_uint32, c_uint64, c_void_p, c_wchar_p
 
 from . import wincom as com
 
@@ -776,35 +777,46 @@ class Source:
         com.release(self._packets, self._client)
 
 
+REST = "rest"
+
+
 class Rest:
     """FSC-0142, asked like a Source: what the PC plays but for two programs, (ALL_BUT_TWO, one, the other). Windows can leave out one only:
     the other's sound, which it hands out alone as well, is taken off. Both come from the same mixer in packets of 10 ms with
     the very same samples, but each is told a beginning of its own, up to a packet beside the truth: of the few places that the
     other's sound can have, it is taken off at the one where the least is left. What is given out waits DELAY packets for that. As long
-    as it cannot be taken off for certain there is silence, never the other's sound; after UNSURE packets of it a ComError."""
+    as it cannot be taken off for certain there is silence, never the other's sound; after UNSURE packets of it a ComError, REST."""
     PACKET = SOUND_RATE // 100
     PLACES = (-2, -1, 0, 1, 2)                       # in packets
     DELAY = 10
     SETTLES = 10                                     # after the beginning, and after a gap: one of them may still lack what the other has
     UNSURE = 300
     FADES = 0.995                                    # what was heard is forgotten like this from packet to packet: about 2 s
+    SURE = 3
     FAINT = 0.01                                     # so much less than all the rest: the place cannot be told, and does not matter
 
     def __init__(self, what, event: int):
-        import numpy
-        self._np, self._all = numpy, Source((ALL_BUT_PROCESS, what[1]), event, True)
+        self._all = Source((ALL_BUT_PROCESS, what[1]), event, True)
         try:
             self._one = Source((ONLY_PROCESS, what[2]), event, True)
         except com.ComError:
             self._all.close()
             raise
-        self._none = numpy.zeros(2 * self.PACKET, "f4")
-        self._waiting: dict = {}                     # place in the order -> (when it began, its samples)
+        self._waiting: dict = {}                     # place in the order -> (when it began, its samples or None for silence, their energy)
         self._taken: dict = {}                       # … of the one that is taken off
         self._ends = [None, None]                    # of both: (the last place, when that began)
+        self.place, self._looked, self._unsure, self._from = 0, -1, 0, 0
+        self._given = None                           # the packet given out last: its address is read until the next
+        self._forget()
+
+    def _forget(self):
         self._left = dict.fromkeys(self.PLACES, 0.0)
         self._whole = self._heard = 0.0
-        self.place, self._looked, self._unsure, self._from = 0, -1, 0, 0
+        self._other_place()
+
+    def _other_place(self):
+        self._apart = dict.fromkeys(self.PLACES, 0.0)      # how much the other's sound at each place differs from that at ``place``
+        self._chance = dict.fromkeys(self.PLACES, 0.0)     # what all the rest does to the difference of what is left: its squares
 
     def _read(self, source: Source, which: int, into: dict):
         for began, count, data in source.packets():
@@ -815,31 +827,59 @@ class Rest:
             if self._ends[which]:                    # one after the other whatever the clock says, unless some are missing
                 at = max(at, last[0] + 1)
             if self._ends[which] is None or at > last[0] + 1:
-                self._from = at + self.SETTLES
+                self._from = at + self.SETTLES       # the place may be another one now: what was heard before says nothing about it
+                self._forget()
+                self._looked = max(self._looked, at - self.PLACES[0] - 1)      # … nor does any packet from before it
             self._ends[which] = at, began
-            into[at] = began, None if data is None else self._np.frombuffer(ctypes.string_at(data, 2 * count * SAMPLE), "f4")
+            sound = None if data is None else memoryview((ctypes.c_float * (2 * count)).from_address(data)).cast("B").cast("f").tolist()
+            into[at] = began, sound, math.sumprod(sound, sound) if sound else 0.0
 
     def _look(self, at: int):
         """What would be left of the packet ``at`` with the other's sound at each place – and which is the right one."""
-        whole = self._waiting[at][1]
-        whole = self._none if whole is None else whole
-        near = [self._taken[at + k][1] for k in self.PLACES]
-        alone = near[self.PLACES.index(0)]
-        loud = float(whole @ whole)
-        self._whole = self._whole * self.FADES + loud
-        self._heard = self._heard * self.FADES + (0.0 if alone is None else float(alone @ alone))
-        for k, sound in zip(self.PLACES, near):      # |whole - sound|²
-            self._left[k] = self._left[k] * self.FADES + (loud if sound is None else loud + float(sound @ sound) - 2 * float(whole @ sound))
+        fades, here = self.FADES, self.place
+        _began, whole, loud = self._waiting[at]
+        _began, ours, heard = self._taken[at + here]
+        self._whole, self._heard = self._whole * fades + loud, self._heard * fades + heard
+        left = {}
+        for k in self.PLACES:                        # |whole - sound|²
+            _began, sound, energy = self._taken[at + k]
+            left[k] = loud + energy - 2 * (math.sumprod(whole, sound) if whole and sound else 0.0)
+            self._left[k] = self._left[k] * fades + left[k]
+        for k in self.PLACES:
+            if k != here:
+                _began, sound, energy = self._taken[at + k]
+                apart = heard + energy - 2 * (math.sumprod(ours, sound) if ours and sound else 0.0)
+                self._apart[k] = self._apart[k] * fades + apart
+                self._chance[k] = self._chance[k] * fades + (left[k] - left[here] - apart) ** 2
         best = min(self.PLACES, key=self._left.get)
-        if self._left[self.place] - self._left[best] > self._heard / 2:      # at a wrong place it is there twice: clearly more
+        if best != here:                             # what is known of the old place says nothing about this one
+            if self._heard > self.FAINT ** 2 * self._whole:            # unless next to nothing of it is there: it was at a wrong place
+                self._from = max(self._from, at + self.SETTLES)
             self.place = best
+            self._other_place()
 
     def _sure(self) -> bool:
-        return self._heard <= self.FAINT * self._whole or self._whole - self._left[self.place] > self._heard / 2
+        """With its sound at a wrong place, as much more is left as the two places differ – unless the rest of the sound does that
+        by chance. Sure: every other place is worse by half of that, and chance is SURE times too small for it. A place where its
+        sound is next to the same may be any."""
+        here = self._left[self.place]
+        for k in self.PLACES:
+            apart = self._apart[k]
+            if apart > self.FAINT * self._whole and (self._left[k] - here < apart / 2 or apart / 2 < self.SURE * math.sqrt(self._chance[k])):
+                return False
+        return self._heard <= self.FAINT * self._whole or self._whole - here > self._heard / 2
 
     def packets(self):
+        try:
+            yield from self._packets()
+        except (ArithmeticError, LookupError, TypeError, ValueError):      # a fault of its own: this track is silent, the recording goes on
+            raise com.ComError(REST, 0) from None
+
+    def _packets(self):
         self._read(self._one, 1, self._taken)
         self._read(self._all, 0, self._waiting)
+        if max(len(self._waiting), len(self._taken)) > self.UNSURE:      # nothing comes from one of them
+            raise com.ComError(REST, 0)
         if None in self._ends:
             return
         newest = self._ends[0][0]
@@ -850,21 +890,22 @@ class Rest:
         for at in sorted(self._waiting):
             if newest - at < self.DELAY:
                 break
-            began, whole = self._waiting.pop(at)
-            rest, known = whole, at >= self._from and at + self.place in self._taken and self._sure()
+            began, whole, _loud = self._waiting.pop(at)
+            known = at >= self._from and at + self.place in self._taken and self._sure()
             self._unsure = 0 if known or whole is None else self._unsure + 1
             if self._unsure > self.UNSURE:
-                raise com.ComError("rest", 0)
-            sound = self._taken[at + self.place][1] if known else None
-            if not known or whole is None:
-                rest = None
-            elif sound is not None:
-                rest = whole - sound
-            if rest is not None:
-                rest = (rest * 32768).round().clip(-32768, 32767).astype("<i2")
-            yield began, self.PACKET, rest.ctypes.data if rest is not None and rest.any() else None
+                raise com.ComError(REST, 0)
+            self._given = self._without(whole, self._taken[at + self.place][1]) if known and whole else None
+            yield began, self.PACKET, self._given and ctypes.addressof(self._given)
         for at in [a for a in self._taken if a < newest - self.DELAY + self.PLACES[0]]:
             del self._taken[at]
+
+    def _without(self, whole: list, sound: list | None):
+        """The samples of ``whole`` less those of ``sound`` as a track has them; None: nothing is left."""
+        rest = [int((a - b) * 32768) for a, b in zip(whole, sound)] if sound else [int(a * 32768) for a in whole]
+        if max(rest) > 32767 or min(rest) < -32768:
+            rest = [max(-32768, min(32767, v)) for v in rest]
+        return (c_int16 * len(rest))(*rest) if any(rest) else None
 
     def close(self):
         self._one.close()
@@ -923,6 +964,7 @@ class Clock:
         self.begin = self.end = 0.0
         self.begun, self.ended = threading.Event(), threading.Event()
         self.paused = 0.0                                              # since when it is paused; 0: it is not
+        self.resumed = 0.0                                             # when it last went on: what began before that was in the pause
         self.discord, self.two_discords = 0, False
         self.game = 0                                                  # game_pid()'s answer; 0: not asked, or it is not the game's window
         self.muted: set = set()                                        # the tracks that listen to nothing any more (Orders.muted)
@@ -951,6 +993,7 @@ class Track(threading.Thread):
         self.silence = self.cut = 0                                    # samples put in and left out, for the report
         self.seconds = 0.0
         self._default, self._looked = "", float("-inf")
+        self._silent = False                                           # the source that failed gave nothing but silence for a while (Rest)
 
     def _windows_default(self) -> str:
         """Windows' default microphone of now. Test round 1.65: changed under a recording, the one before went on being recorded."""
@@ -1029,12 +1072,12 @@ class Track(threading.Thread):
                     self._listen(source, None)
                 continue
             if source and not self._listen(source, out):
+                now = time.perf_counter()
                 source.close()
-                source, now = None, time.perf_counter()
-                doubt = now - opened <= RETRY_MOST_S
+                doubt = now - opened <= RETRY_MOST_S or self._silent
                 if not doubt:
                     pause = RETRY_S
-                again, pause = now + pause, min(2 * pause, RETRY_MOST_S)
+                source, again, pause = None, now + pause, min(2 * pause, RETRY_MOST_S)
             elif source and doubt and time.perf_counter() - opened > RETRY_MOST_S:
                 doubt, told = False, (True, "")
                 say("sound", track=self.track, on=True, code="")
@@ -1065,9 +1108,11 @@ class Track(threading.Thread):
                 began, count, data = next(packets)
             except StopIteration:
                 return True
-            except com.ComError:
+            except com.ComError as e:
+                self._silent = e.call == REST
                 return False
-            if out is None or self._clock.paused:
+            paused = self._clock.paused
+            if out is None or (began >= paused if paused else began < self._clock.resumed):      # the background comes later than it was heard
                 continue
             gap, skip = fit_sound(out.written, round((began - self._clock.begin) * SOUND_RATE), count)
             self._silence(out, gap)
@@ -1167,6 +1212,7 @@ class Recording:
             clock.paused = now
         else:
             self._slots.begin += now - clock.paused
+            clock.resumed = now
             clock.begin = self._slots.begin                            # before ``paused``: a track asks for that first
             clock.paused = 0.0
         say("running", **self.numbers(now))

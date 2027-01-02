@@ -354,6 +354,100 @@ def test_a_game_that_cannot_be_taken_off_is_silence_and_told(monkeypatch):
         mixer.heard()
 
 
+def test_a_steady_tone_of_the_game_is_never_left_in_part(monkeypatch):
+    """Second review of FSC-0142: a tone is like itself a packet later – at a wrong place most of it goes and a part stays. Nothing of it is
+    given out before the place is the right one."""
+    import numpy
+    mixer = Mixer(monkeypatch, 1, packets=400)
+    t = numpy.arange(400 * 480) / 48000
+    mixer.game = (0.1 * numpy.stack([numpy.sin(2 * numpy.pi * 410 * t), numpy.cos(2 * numpy.pi * 410 * t)], 1)).astype("f4").reshape(400, 960)
+    heard = mixer.heard()
+    assert all(data is None or mixer.far(heard, i, mixer.music) < 2 / 32768 for i, data in heard.items()) and heard[300]
+
+
+def test_after_a_gap_the_place_is_found_anew_before_anything_is_given_out(monkeypatch):
+    """… the game's stream jumps by a packet and goes on much more quietly: what was known of the place is forgotten."""
+    mixer = Mixer(monkeypatch, 0, packets=600)
+    mixer.game[200:] *= 0.1
+    real = mixer.open
+
+    def open_(what, event, real_=False):
+        source = real(what, event, real_)
+        if what[0] != ownproc.ONLY_PROCESS:
+            return source
+        return types.SimpleNamespace(close=source.close, packets=lambda: ((began + (0.01 if began >= 2.0 else 0), n, d) for began, n, d in source.packets()))
+    monkeypatch.setattr(ownproc, "Source", open_)
+    mixer.rest = ownproc.Rest((ownproc.ALL_BUT_TWO, 21, 55), 1)
+    heard = mixer.heard()
+    assert all(data is None or mixer.far(heard, i, mixer.music) < 2 / 32768 for i, data in heard.items()) and heard[150] and heard[500]
+
+
+@pytest.mark.parametrize("silent", [ownproc.ONLY_PROCESS, ownproc.ALL_BUT_PROCESS])
+def test_a_stream_that_gives_nothing_is_told_and_fills_no_memory(monkeypatch, silent):
+    mixer = Mixer(monkeypatch, 0, packets=2000)
+    real = mixer.open
+    monkeypatch.setattr(ownproc, "Source", lambda what, event, real_=False: types.SimpleNamespace(packets=lambda: iter(()), close=lambda: None)
+                        if what[0] == silent else real(what, event, real_))
+    mixer.rest = ownproc.Rest((ownproc.ALL_BUT_TWO, 21, 55), 1)
+    with pytest.raises(wincom.ComError) as e:
+        mixer.heard()
+    assert e.value.call == ownproc.REST and mixer.now <= ownproc.Rest.UNSURE + 3
+    assert max(len(mixer.rest._waiting), len(mixer.rest._taken)) <= ownproc.Rest.UNSURE + 2
+
+
+def test_a_fault_of_the_background_is_its_own(monkeypatch):
+    """Whatever goes wrong in taking the game off: the track is silent and says so, the recording goes on (Track.run knows ComError only)."""
+    mixer = Mixer(monkeypatch, 0, packets=100)
+    monkeypatch.setattr(mixer.rest, "_look", lambda at: 1 / 0)
+    with pytest.raises(wincom.ComError) as e:
+        mixer.heard()
+    assert e.value.call == ownproc.REST
+
+
+def test_the_background_needs_nothing_but_the_standard_library():
+    """The recording runs in the Python without packages (ownrec.command): a source that loaded one ended the whole recording."""
+    names = set()
+    for n in ast.walk(tree_of("ownproc.py")):
+        if isinstance(n, ast.Import):
+            names |= {a.name.split(".")[0] for a in n.names}
+        elif isinstance(n, ast.ImportFrom) and not n.level:
+            names.add(n.module.split(".")[0])
+    assert names <= set(sys.stdlib_module_names)
+
+
+def test_what_comes_late_belongs_where_it_was_heard_not_into_the_pause(sound):
+    """The background is given out a tenth of a second after it was heard: what was heard before a pause is still written in it, what was
+    heard in the pause never – it took the place of the last tenth before it."""
+    clock, late = begun(), 0.1
+
+    class Heard:
+        at = 0.0
+
+        def packets(self):
+            while self.at + 0.01 + late <= sound.now:
+                yield self.at, 480, 1000 + round(self.at * 100)
+                self.at += 0.01
+
+        def close(self):
+            pass
+    sound.source = lambda _what: Heard()
+
+    def at_time():
+        if 1.0 <= sound.now < 4.0 and not clock.paused:
+            clock.paused = sound.now
+        elif sound.now >= 4.0 and clock.paused:
+            clock.begin += sound.now - clock.paused
+            clock.resumed, clock.paused = sound.now, 0.0
+        elif sound.now >= 5.0 and not clock.ended.is_set():
+            end(clock, sound.now)
+    sound.at_time = at_time
+    clock.game = 55
+    sound.run("other", clock)
+    written = [d - 1000 for _n, d in sound.file.parts if d]
+    paused = [i for i in written if 100 < i < 400 - 1]
+    assert not paused and {95, 96, 97, 98, 410, 450} <= set(written)
+
+
 def test_a_source_that_opens_after_the_end_adds_nothing(sound):
     """The picture lasted two seconds, the source opens in the fifth: the track is two seconds long, all of it silence."""
     clock = begun()

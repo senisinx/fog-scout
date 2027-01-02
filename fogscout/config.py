@@ -14,7 +14,7 @@ from . import fsops, scope
 log = logging.getLogger(__name__)
 
 HUD_SHOWN = ("above", "left", "right", "custom")    # settings.sysinfo values that show the system values
-SETTINGS_VERSION = 16
+SETTINGS_VERSION = 17
 
 DEFAULTS = {
     "settings_version": SETTINGS_VERSION,
@@ -761,8 +761,8 @@ def _load(raw, fixed: list | None = None) -> dict:
         data.update((k, copy.deepcopy(DEFAULTS[k])) for k in OWN_KEYS)        # with a file somebody imported
     if data.get("rec_own_dbd") is True:              # FSC-0141: one or the other (ownproc.chosen) – as the page shows it, so that
         data["rec_own_pc"] = False                   # switching the game's sound off never brings the PC's back unseen
-    else:
-        data["rec_own_other"] = False                # FSC-0142: … nor switching it on the background
+    if data.get("rec_own_dbd") is not True or ver < 17:       # FSC-0142: … nor switching it on the background; a file from
+        data["rec_own_other"] = False                # before it was there cannot have meant it
     _tour_of_before(data, ver)
     if data.get("color_theme") == "oled":            # 1.62.0: OLED was a theme of its own
         data["color_theme"], data["oled_black"] = "gold", True

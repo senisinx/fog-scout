@@ -348,7 +348,7 @@ def test_the_migration_offers_the_introduction_to_who_was_here_before(tmp_path, 
     for old in ({"welcome_seen": True}, {"qt_geometry": "AAAA"}):
         st = _load(tmp_path, settings_version=ver, nav_order=["overview", "maps"], **old)
         assert st.get("tour_state") == "offer" and st.get("official_hint") is True and st.get("setup_open") is False
-        assert st.get("settings_version") == 16 and bool(st.get("welcome_seen")) == ("welcome_seen" in old)
+        assert st.get("settings_version") == 17 and bool(st.get("welcome_seen")) == ("welcome_seen" in old)
     assert _load(tmp_path, settings_version=ver, ui_language="de").get("tour_state") == "new"
     for state in ("running", "skipped", "done"):
         assert _load(tmp_path, settings_version=ver, welcome_seen=True, tour_state=state).get("tour_state") == state
