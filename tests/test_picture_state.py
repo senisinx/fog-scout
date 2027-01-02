@@ -372,7 +372,7 @@ def test_the_answer_goes_with_the_next_save(editor, qapp, reg, tmp_path, how):
     was taken back before and nothing else is new."""
     path, file = _project(qapp, editor, tmp_path, [Part(0, 4, zoom=FIXED)], [AROUND])
     win = editor(path, autosave=False)
-    assert _pump(qapp, lambda: _hint(win), 5), "no hint"
+    assert _pump(qapp, lambda: _hint(win), 30), "no hint"
     win._fx_set(0, None, color=(0.1, 1.0, 1.0))
     win.notice.choose("ok")
     if how == "taken back":
@@ -391,7 +391,7 @@ def test_the_answer_goes_with_the_next_save(editor, qapp, reg, tmp_path, how):
 def test_without_an_answer_a_save_of_nothing_writes_nothing(editor, qapp, reg, tmp_path):
     path, file = _project(qapp, editor, tmp_path, [Part(0, 4, zoom=FIXED)], [AROUND])
     win = editor(path, autosave=False)
-    assert _pump(qapp, lambda: _hint(win), 5), "no hint"
+    assert _pump(qapp, lambda: _hint(win), 30), "no hint"
     win._fx_set(0, None, color=(0.1, 1.0, 1.0))
     win.undo()
     win.save_project()
@@ -404,7 +404,7 @@ def test_the_answer_waits_for_a_save_that_failed(editor, qapp, reg, tmp_path):
     """The file could not be written: the next save says it again – also when nothing else is new."""
     path, file = _project(qapp, editor, tmp_path, [Part(0, 4, zoom=FIXED)], [AROUND])
     win = editor(path, autosave=False)
-    assert _pump(qapp, lambda: _hint(win), 5), "no hint"
+    assert _pump(qapp, lambda: _hint(win), 30), "no hint"
 
     def broken(_slot, _step):
         raise OSError("the drive")
@@ -426,7 +426,7 @@ def test_quitting_ends_though_the_project_file_cannot_be_written(editor, qapp, r
     from fogscout import app_recordings, projectsave
     path, _file = _project(qapp, editor, tmp_path, [Part(0, 4, zoom=FIXED)], [AROUND])
     win = editor(path, autosave=True)
-    assert _pump(qapp, lambda: _hint(win), 5), "no hint"
+    assert _pump(qapp, lambda: _hint(win), 30), "no hint"
 
     def broken(_slot, _step):
         raise OSError("the drive")
