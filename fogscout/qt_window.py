@@ -799,10 +799,30 @@ class _NavRows(QStyledItemDelegate):
         super().paint(painter, option, index)
 
 
+# FSC-0140 (measured: the settings page open and untouched, 3.0 % of a core, 55 % of it showing the same states
+# again 4×/s): states equal to the ones on display are not shown again while nobody touches the window …
+STATES_SETTLE_S = 2.0                   # … this long after a click, key, wheel, mouse move, resize, post or other states
+STATES_KEEP_S = 1.0                     # every tick shows them as before (a page settles over some ticks: measured on the
+#                                         overlay, settings and 1v1 pages); and untouched, still once in this time
+TOUCHES = frozenset((QEvent.MouseButtonPress, QEvent.MouseButtonRelease, QEvent.MouseButtonDblClick, QEvent.MouseMove,
+                     QEvent.Wheel, QEvent.KeyPress, QEvent.KeyRelease, QEvent.TouchBegin, QEvent.TouchUpdate,
+                     QEvent.TouchEnd, QEvent.TabletPress, QEvent.TabletMove, QEvent.TabletRelease, QEvent.DragEnter,
+                     QEvent.DragMove, QEvent.Drop, QEvent.Resize, QEvent.FocusIn, QEvent.FocusOut,
+                     QEvent.WindowStateChange, QEvent.InputMethod))
+
+
 class MainWindow(QMainWindow):
     def __init__(self, post, icon_path: str | None = None, layouts: dict | None = None, thumb_cache: str | None = None):
         super().__init__()
-        self._post = post
+        self.touched = time.monotonic()   # FSC-0140: the last time somebody did something in this window (the App:
+                                          # a refresh it forces) – see STATES_SETTLE_S
+        self._states_seen = {}            # page -> (its form, the states it shows, when they were shown)
+        self._states_page = None
+
+        def touching_post(*args, **kw):   # whatever a page reports was done by hand just now
+            self.touched = time.monotonic()
+            return post(*args, **kw)
+        self._post = touching_post
         self.on_slow = lambda what, ms: None      # 1.57.112: the App's lag list (MainLoop.note)
         self.allow_close = False          # closing = quitting the program, through the App
         self.geometry_changed = False     # read and reset by the App (it saves the geometry, debounced)
@@ -1275,6 +1295,8 @@ class MainWindow(QMainWindow):
         """The mouse's side buttons as ordinary mouse events of this window (its QWindow: a list or a table would
         keep them from the window's own mousePressEvent) – nothing global, no hook; dialogs, editors and the overlay
         are windows of their own."""
+        if obj is self._mouse_of and e.type() in TOUCHES:
+            self.touched = time.monotonic()               # FSC-0140: show_states shows every tick again
         if e.type() in (QEvent.MouseButtonPress, QEvent.MouseButtonDblClick) and obj is self._mouse_of:
             step = {Qt.BackButton: -1, Qt.ForwardButton: 1}.get(e.button())
             if step is not None and e.buttons() == e.button() and QApplication.activePopupWidget() is None:
@@ -1599,7 +1621,15 @@ class MainWindow(QMainWindow):
         else:
             form = self._form(page)
             if form is not None:
-                form.show_states(states)
+                now = time.monotonic()
+                if page != self._states_page:              # another page than the last time: as after a click
+                    self._states_page, self.touched = page, now
+                seen = self._states_seen.get(page)
+                if seen is None or seen[0] is not form or seen[1] != states:
+                    self.touched = now                     # other states: a page may need some ticks to settle (a tab
+                if now - self.touched < STATES_SETTLE_S or not 0 <= now - seen[2] < STATES_KEEP_S:   # opened, a fold)
+                    form.show_states(states)
+                    self._states_seen[page] = (form, states, now)
                 if page == self.current_key():
                     self._states_shown()
 
