@@ -119,7 +119,7 @@ def OWN_NOTE(only_game: bool) -> str:          # noqa: N802
     game was chosen for clips so far."""
     return "\n\n".join(filter(None, (
         _("Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels "
-          "aufzunehmen geht nicht."),
+          "nimmt es auf, wenn du danach unter „Ton“ „DBD“ einschaltest."),
         _("Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz "
           "jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch "
           "einverstanden sind, sonst kann es strafbar sein."),
@@ -127,8 +127,18 @@ def OWN_NOTE(only_game: bool) -> str:          # noqa: N802
         _("Für F8 und den Vorlauf schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft – vorübergehend bis rund 3,3 GB. "
           "Es löscht das selbst wieder."),
         _("Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt."),
-        _("Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.")
+        _("Für Clips hattest du nur den Spielton gewählt. Dafür gibt es hier „DBD“ unter „Ton“. Mit PC-Ton: Häkchen unter „Clips“.")
         if only_game else "")))
+
+
+def GAME_SOUND_NOTE(recording: bool) -> str:          # noqa: N802
+    """FSC-0141: read and confirmed each time the game's sound alone is switched on. ``recording``: one runs now."""
+    return "\n\n".join(filter(None, (
+        _("Windows nimmt dann nur den Ton von Dead by Daylight auf. Musik, Browser und andere Programme fehlen, „PC-Ton“ geht dafür aus."),
+        _("Dafür nennt Fog Scout Windows die Prozessnummer hinter dem DBD-Fenster. Es benutzt sie nur für den Ton, nur während es aufnimmt "
+          "oder die letzten Sekunden mitlaufen, und speichert sie nirgends. Das Spiel wird dabei weder geöffnet noch ausgelesen oder verändert."),
+        _("Der Hersteller von Dead by Daylight hat das weder geprüft noch ausdrücklich erlaubt."),
+        _("Gerade läuft eine Aufnahme: In ihr fehlt ab jetzt der Ton des Spiels. Besser nach der Runde umstellen.") if recording else "")))
 
 
 def VOICES_NOTE(own: bool = False) -> str:          # noqa: N802 – a text, translated when asked for
@@ -664,11 +674,15 @@ class SettingsTab:
             wraplength=420, style="Dim.TLabel")).pack(anchor="w")
         # FSC-0099: Fog Scout's own recording has switches of its own – those for OBS say nothing of it, and it takes nothing from them
         self.rec_own_vars = {key: ui.BooleanVar(value=self.settings.get("rec_own_" + key, key == "pc") is True) for key in obsrec.NAMED_SOURCES}
+        if self.rec_own_vars["dbd"].get():                # FSC-0141: one or the other (ownproc.chosen)
+            self.rec_own_vars["pc"].set(False)
 
         def own_box(key, text, tip):
             b = ui.Checkbutton(rc, text=text, variable=self.rec_own_vars[key], command=lambda: self._rec_own_changed(key))
             b._dbdms_tip = tip
             return b
+        self._reg("st.more.rec_own_dbd", own_box("dbd", _("DBD"), lambda: _(
+            "Nur der Ton von Dead by Daylight, ohne Musik, Browser und andere Programme. Ersetzt „PC-Ton“."))).pack(anchor="w")
         self._reg("st.more.rec_own_pc", own_box("pc", _("PC-Ton"), lambda: _(
             "Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme."))).pack(anchor="w")
         self._reg("st.more.rec_own_discord", own_box("discord", _("Discord"), lambda: _(
@@ -1510,7 +1524,7 @@ class SettingsTab:
                     self.qt.message.activateWindow()          # … but a click led here: the keyboard goes with it
                 return
             self.settings.set("rec_own_told", True)
-            self.settings.set("rec_own_clip_pc", "dbd" in clips and "other" in clips)     # the game's sound cannot be had without the rest
+            self.settings.set("rec_own_clip_pc", "dbd" in clips and "other" in clips)     # it has more than the game's sound in it
             self.rec_own_clip_var.set(self.settings.get("rec_own_clip_pc"))
         self._rec_source_set("own")
 
@@ -1525,11 +1539,29 @@ class SettingsTab:
             self._qt_refresh(force=True)
 
     def _rec_own_changed(self, key):
-        """A track of the own recording: switched off it is silent at once, on it comes with the next one (OwnSource.wish)."""
-        self.settings.set("rec_own_" + key, bool(self.rec_own_vars[key].get()))
+        """A track of the own recording: switched off it is silent at once, on it comes with the next one (OwnSource.wish). FSC-0141: the
+        game's sound and the PC's take turns; the game's is asked about first, and stays off without a yes."""
+        on = bool(self.rec_own_vars[key].get())
+        if key == "dbd" and on:
+            self.rec_own_vars[key].set(False)
+            if not self._ask(_("Nur der Ton von DBD"), GAME_SOUND_NOTE(self.recorder.held), lambda: self._rec_game_sound(),
+                             ok_text=_("Verstanden, einschalten"), unasked=True):
+                if self.qt is not None and self.qt.message.isVisible():
+                    self.qt.message.activateWindow()          # (as in _rec_source_own)
+                return
+            self.rec_own_vars[key].set(True)
+        for other in {"dbd": ("pc",), "pc": ("dbd",)}.get(key, ()) if on else ():
+            self.rec_own_vars[other].set(False)
+            self.settings.set("rec_own_" + other, False)
+        self.settings.set("rec_own_" + key, on)
         self._rec_setting()
         if key in VOICE_SOURCES and self.rec_own_vars[key].get():
             self._voices_tell()
+
+    def _rec_game_sound(self):
+        """The yes to GAME_SOUND_NOTE."""
+        self.rec_own_vars["dbd"].set(True)
+        self._rec_own_changed("dbd")
 
     # ---- test round 1.65 (user): which microphone Fog Scout records
     MICS_EVERY_S = 5.0
@@ -1588,14 +1620,15 @@ class SettingsTab:
     def _rec_by_source(self):
         """The page shows what counts for whoever records; what is hidden keeps its value."""
         own, reg = obsrec.own_wanted(self.settings), self._qt_reg
-        for key, shown in (("st.rec.with_obs", not own), ("st.rec.with_own", own), ("st.more.rec_own_clip_pc", own),
-                           ("st.more.rec_clip_dbd", not own), ("st.more.rec_clip_other", not own)):
+        game = self.rec_own_vars["dbd"].get()             # FSC-0141: then clips have that, not the PC's
+        for key, shown in (("st.rec.with_obs", not own), ("st.rec.with_own", own), ("st.more.rec_own_clip_pc", own and not game),
+                           ("st.more.rec_clip_dbd", not own or game), ("st.more.rec_clip_other", not own)):
             if bool(reg[key].winfo_manager()) != shown:
                 reg[key].pack(side="left") if shown else reg[key].pack_forget()
         reg["st.more.rec_pre"].configure(text=_("Sekunden vor der Runde mitspeichern") if own else _("Vorlauf aus dem OBS-Wiederholungspuffer sichern"))
         reg["st.more.rec_text"].configure(text=_(
             "Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\n"
-            "Nur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.")
+            "Nur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, Tonquellen einzelner anderer Programme und OBS mitstarten.")
             if own else _(
 
             "OBS nimmt auf, Fog Scout startet und stoppt je Runde.\n"

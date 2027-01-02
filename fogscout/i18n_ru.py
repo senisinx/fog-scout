@@ -7494,8 +7494,8 @@ T = {
         'Fog Scout записывает сам',
     'Verstanden, einschalten':
         'Понятно, включить',
-    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
-        'Записываются окно Dead by Daylight и всё, что воспроизводит ваш ПК, включая музыку. Записать только звук игры нельзя.',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels nimmt es auf, wenn du danach unter „Ton“ „DBD“ einschaltest.':
+        'Записываются окно Dead by Daylight и всё, что воспроизводит ваш ПК, включая музыку. Только звук игры записывается, если затем включить «DBD» в разделе «Звук».',
     'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
         'Голоса: приложение Discord не записывается, пока вы его не включите. Если оно запустится уже во время записи, кого-то может быть слышно недолго. Discord в браузере, TeamSpeak и подобные программы попадают в запись всегда. Записывайте, только если согласны все участники разговора, иначе это может быть наказуемо.',
     'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
@@ -7504,8 +7504,8 @@ T = {
         'Для F8 и предзаписи Fog Scout постоянно пишет в папку записей, пока запущен DBD – временно примерно до 3,3 ГБ. Затем он сам это удаляет.',
     'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
         'Видео остаются в вашей папке. Загружается что-то, только если вы пользуетесь YouTube.',
-    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
-        'Для клипов был выбран только звук игры. Отдельно его здесь нет. Со звуком ПК: галочка в разделе «Клипы».',
+    'Für Clips hattest du nur den Spielton gewählt. Dafür gibt es hier „DBD“ unter „Ton“. Mit PC-Ton: Häkchen unter „Clips“.':
+        'Для клипов был выбран только звук игры. Здесь для этого есть «DBD» в разделе «Звук». Со звуком ПК: галочка в разделе «Клипы».',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'Звук приложения Discord на отдельной дорожке. Все участники разговора должны согласиться на запись.',
     "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
@@ -7518,8 +7518,8 @@ T = {
         'Звук ПК в мгновенном клипе и при загрузке раунда. В нём могут быть и музыка, и голоса из других программ.',
     'Sekunden vor der Runde mitspeichern':
         'Сохранять секунды перед раундом',
-    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
-        'Fog Scout сам записывает окно DBD, начинает и останавливает запись в каждом раунде. OBS для этого не нужен.\nТолько с OBS: смена сцен, оверлей в видео, настройка качества, отдельные источники звука и запуск OBS вместе с игрой.',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, Tonquellen einzelner anderer Programme und OBS mitstarten.':
+        'Fog Scout сам записывает окно DBD, начинает и останавливает запись в каждом раунде. OBS для этого не нужен.\nТолько с OBS: смена сцен, оверлей в видео, настройка качества, источники звука отдельных других программ и запуск OBS вместе с игрой.',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'Записывает только окно DBD. В DBD должен быть выбран «Оконный полноэкранный».',
     'Während einer Aufnahme lässt sich das nicht umstellen.':
@@ -7556,6 +7556,22 @@ T = {
         'F8 сохраняет последние секунды как MP4 в папку «Clips» — изображение не перекодируется, это занимает секунды. Дорожка 1 — микс звука, выбранный ниже (играет везде), за ней идут выбранные источники по отдельности для редактора клипов. Для этого Fog Scout постоянно пишет в папку записей, пока запущен DBD, и сам удаляет ненужное. Метку в записи раунда F8 по-прежнему ставит.',
     'PC-Ton':
         'Звук ПК',
+    'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
+        'В записи нет звука DBD: Windows его не отдаёт. Ничего другого вместо него Fog Scout не записывает.',
+    'Nur der Ton von Dead by Daylight.':
+        'Только звук Dead by Daylight.',
+    'Nur der Ton von Dead by Daylight, ohne Musik, Browser und andere Programme. Ersetzt „PC-Ton“.':
+        'Только звук Dead by Daylight, без музыки, браузера и других программ. Заменяет «Звук ПК».',
+    'Nur der Ton von DBD':
+        'Только звук DBD',
+    'Windows nimmt dann nur den Ton von Dead by Daylight auf. Musik, Browser und andere Programme fehlen, „PC-Ton“ geht dafür aus.':
+        'Тогда Windows записывает только звук Dead by Daylight. Музыки, браузера и других программ в записи нет, «Звук ПК» при этом выключается.',
+    'Dafür nennt Fog Scout Windows die Prozessnummer hinter dem DBD-Fenster. Es benutzt sie nur für den Ton, nur während es aufnimmt oder die letzten Sekunden mitlaufen, und speichert sie nirgends. Das Spiel wird dabei weder geöffnet noch ausgelesen oder verändert.':
+        'Для этого Fog Scout сообщает Windows номер процесса, которому принадлежит окно DBD. Он используется только для звука, только во время записи или пока сохраняются последние секунды, и нигде не хранится. Игра при этом не открывается, не считывается и не изменяется.',
+    'Der Hersteller von Dead by Daylight hat das weder geprüft noch ausdrücklich erlaubt.':
+        'Разработчик Dead by Daylight этого не проверял и прямо не разрешал.',
+    'Gerade läuft eine Aufnahme: In ihr fehlt ab jetzt der Ton des Spiels. Besser nach der Runde umstellen.':
+        'Сейчас идёт запись: с этого момента в ней не будет звука игры. Лучше переключить после матча.',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
         'Всё, что воспроизводит ваш ПК, кроме приложения Discord. В том числе музыка, браузер и другие голосовые программы.',
     'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
@@ -7566,8 +7582,8 @@ T = {
         'Тишина в этой записи: {names}.',
     'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
         'Здесь неизвестно, что на какой звуковой дорожке. Слышна первая.',
-    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
-        'ни одного из выбранных источников звука нет в этой записи отдельно: Fog Scout записывает игру и фон вместе как звук ПК. Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln, zum Beispiel weil sie den PC-Ton statt „DBD“ hat. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'ни одного из выбранных источников звука нет в этой записи отдельно, например потому что в ней звук ПК вместо «DBD». Без галочки «Загружать только слышимый звук» она загружается со всеми звуковыми дорожками',
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         'Мгновенный клип без звука: ни одного из выбранных для него источников нет в этой записи отдельно.',
     'Diese Aufnahme lässt sich nicht pausieren.':

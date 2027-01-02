@@ -7492,8 +7492,8 @@ T = {
         'Fog Scout 自行录制',
     'Verstanden, einschalten':
         '明白，开启',
-    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
-        '录制的内容是 Dead by Daylight 的窗口，以及电脑播放的所有声音，包括音乐。无法只录制游戏的声音。',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels nimmt es auf, wenn du danach unter „Ton“ „DBD“ einschaltest.':
+        '录制的内容是 Dead by Daylight 的窗口，以及电脑播放的所有声音，包括音乐。之后在“声音”下开启“DBD”，就只录制游戏的声音。',
     'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
         '人声：只要你不开启，Discord 应用就不会被录入。如果它在录制过程中才启动，可能会短暂听到某人的声音。浏览器中的 Discord、TeamSpeak 等始终会被录入。只有在通话中的所有人都同意时才录制，否则可能构成犯罪。',
     'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
@@ -7502,8 +7502,8 @@ T = {
         '为了 F8 和预录，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，暂时最多约 3.3 GB，之后会自行删除。',
     'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
         '视频保留在你的文件夹中。只有当你使用 YouTube 时才会上传。',
-    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
-        '你之前为片段只选择了游戏声音，这里无法单独提供。如需电脑声音，请在“片段”下勾选。',
+    'Für Clips hattest du nur den Spielton gewählt. Dafür gibt es hier „DBD“ unter „Ton“. Mit PC-Ton: Häkchen unter „Clips“.':
+        '你之前为片段只选择了游戏声音，这里对应“声音”下的“DBD”。如需电脑声音，请在“片段”下勾选。',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'Discord 应用的声音，位于单独的音轨。通话中的所有人都必须同意录制。',
     "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
@@ -7516,8 +7516,8 @@ T = {
         '即时片段中以及上传对局时的电脑声音。其中也可能包含音乐和其他程序中的人声。',
     'Sekunden vor der Runde mitspeichern':
         '同时保存对局前的几秒',
-    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
-        'Fog Scout 自行录制 DBD 窗口，并随每一局开始和停止，无需 OBS。\n仅 OBS 支持：切换场景、视频中的覆盖层、设置画质、单独的声音来源以及一同启动 OBS。',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, Tonquellen einzelner anderer Programme und OBS mitstarten.':
+        'Fog Scout 自行录制 DBD 窗口，并随每一局开始和停止，无需 OBS。\n仅 OBS 支持：切换场景、视频中的覆盖层、设置画质、其他单个程序的声音来源以及一同启动 OBS。',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         '仅录制 DBD 窗口。DBD 必须设为“窗口化全屏”。',
     'Während einer Aufnahme lässt sich das nicht umstellen.':
@@ -7554,6 +7554,22 @@ T = {
         'F8 会将最后几秒以 MP4 保存到“Clips”文件夹，画面不重新编码，几秒即可完成。音轨 1 是下方选择的混音（任何播放器都能播放），其后是所选的各个声源，供片段编辑器使用。为此，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，并自行删除不需要的部分。F8 仍会在对局录像中设置标记。',
     'PC-Ton':
         '电脑声音',
+    'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
+        '录像中缺少 DBD 的声音：Windows 没有提供。Fog Scout 不会录制其他声音来代替。',
+    'Nur der Ton von Dead by Daylight.':
+        '只有 Dead by Daylight 的声音。',
+    'Nur der Ton von Dead by Daylight, ohne Musik, Browser und andere Programme. Ersetzt „PC-Ton“.':
+        '只有 Dead by Daylight 的声音，不含音乐、浏览器和其他程序。会取代“电脑声音”。',
+    'Nur der Ton von DBD':
+        '只录 DBD 的声音',
+    'Windows nimmt dann nur den Ton von Dead by Daylight auf. Musik, Browser und andere Programme fehlen, „PC-Ton“ geht dafür aus.':
+        '这样 Windows 只录制 Dead by Daylight 的声音，不含音乐、浏览器和其他程序，“电脑声音”会随之关闭。',
+    'Dafür nennt Fog Scout Windows die Prozessnummer hinter dem DBD-Fenster. Es benutzt sie nur für den Ton, nur während es aufnimmt oder die letzten Sekunden mitlaufen, und speichert sie nirgends. Das Spiel wird dabei weder geöffnet noch ausgelesen oder verändert.':
+        '为此，Fog Scout 会把 DBD 窗口对应的进程编号告诉 Windows。它只用于声音，只在录制或保留最后几秒时使用，不会保存到任何地方。游戏不会被打开、读取或更改。',
+    'Der Hersteller von Dead by Daylight hat das weder geprüft noch ausdrücklich erlaubt.':
+        'Dead by Daylight 的开发商既没有检查过，也没有明确允许这种做法。',
+    'Gerade läuft eine Aufnahme: In ihr fehlt ab jetzt der Ton des Spiels. Besser nach der Runde umstellen.':
+        '当前正在录制：从现在起，这段录像里将没有游戏声音。最好在本局结束后再切换。',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
         '电脑播放的所有声音，不含 Discord 应用。也包括音乐、浏览器和其他语音程序。',
     'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
@@ -7564,8 +7580,8 @@ T = {
         '此录像中无声：{names}。',
     'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
         '此处不清楚各音轨的内容。听到的是第一条音轨。',
-    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
-        '此录像中没有单独录制任何所选声源：Fog Scout 将游戏和背景一起录制为电脑声音。取消勾选“仅上传可听到的声音”后，会连同所有音轨一起上传',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln, zum Beispiel weil sie den PC-Ton statt „DBD“ hat. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '此录像中没有单独录制任何所选声源，例如因为它包含的是电脑声音而不是“DBD”。取消勾选“仅上传可听到的声音”后，会连同所有音轨一起上传',
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         '即时片段没有声音：此录像中没有单独录制为其选择的任何声源。',
     'Diese Aufnahme lässt sich nicht pausieren.':

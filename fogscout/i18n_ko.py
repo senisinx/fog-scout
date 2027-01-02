@@ -7492,8 +7492,8 @@ T = {
         'Fog Scout가 직접 녹화합니다',
     'Verstanden, einschalten':
         '확인했습니다, 켜기',
-    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
-        'Dead by Daylight 창과 PC에서 재생되는 모든 소리(음악 포함)가 녹화됩니다. 게임 소리만 녹음할 수는 없습니다.',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels nimmt es auf, wenn du danach unter „Ton“ „DBD“ einschaltest.':
+        'Dead by Daylight 창과 PC에서 재생되는 모든 소리(음악 포함)가 녹화됩니다. 이후 ‘소리’에서 ‘DBD’를 켜면 게임 소리만 녹음합니다.',
     'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
         '목소리: Discord 앱은 직접 켜지 않는 한 녹음되지 않습니다. 녹화 중에 앱이 시작되면 잠깐 누군가의 목소리가 들릴 수 있습니다. 브라우저의 Discord, TeamSpeak 등은 항상 함께 녹음됩니다. 통화에 참여한 모든 사람이 동의한 경우에만 녹화하세요. 그렇지 않으면 처벌받을 수 있습니다.',
     'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
@@ -7502,8 +7502,8 @@ T = {
         'F8과 사전 녹화를 위해 DBD가 실행되는 동안 Fog Scout가 녹화 폴더에 계속 기록합니다(일시적으로 최대 약 3.3GB). 이후 스스로 삭제합니다.',
     'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
         '동영상은 내 폴더에 남습니다. YouTube를 사용할 때만 업로드됩니다.',
-    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
-        '클립에는 게임 소리만 선택하셨습니다. 여기서는 따로 분리되지 않습니다. PC 소리를 넣으려면 ‘클립’에서 체크하세요.',
+    'Für Clips hattest du nur den Spielton gewählt. Dafür gibt es hier „DBD“ unter „Ton“. Mit PC-Ton: Häkchen unter „Clips“.':
+        '클립에는 게임 소리만 선택하셨습니다. 여기서는 ‘소리’의 ‘DBD’가 그것입니다. PC 소리를 넣으려면 ‘클립’에서 체크하세요.',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'Discord 앱의 소리를 별도 트랙에 녹음합니다. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
     "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
@@ -7516,8 +7516,8 @@ T = {
         '즉석 클립과 라운드 업로드에 들어가는 PC 소리입니다. 음악이나 다른 프로그램의 목소리가 포함될 수도 있습니다.',
     'Sekunden vor der Runde mitspeichern':
         '라운드 직전 몇 초도 저장',
-    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
-        'Fog Scout가 DBD 창을 직접 녹화하고 라운드마다 시작하고 멈춥니다. OBS는 필요 없습니다.\nOBS에서만 가능: 장면 전환, 영상 속 오버레이, 화질 설정, 개별 소리 소스, OBS 함께 시작.',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, Tonquellen einzelner anderer Programme und OBS mitstarten.':
+        'Fog Scout가 DBD 창을 직접 녹화하고 라운드마다 시작하고 멈춥니다. OBS는 필요 없습니다.\nOBS에서만 가능: 장면 전환, 영상 속 오버레이, 화질 설정, 다른 개별 프로그램의 소리 소스, OBS 함께 시작.',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'DBD 창만 녹화합니다. DBD는 ‘창 모드 전체 화면’이어야 합니다.',
     'Während einer Aufnahme lässt sich das nicht umstellen.':
@@ -7554,6 +7554,22 @@ T = {
         'F8은 마지막 몇 초를 MP4로 ‘Clips’ 폴더에 저장합니다 – 화면은 다시 인코딩하지 않아 몇 초면 됩니다. 트랙 1은 아래에서 고른 소리 믹스이고(어디서나 재생됨), 그 뒤에 선택한 소스가 클립 편집기용으로 하나씩 들어 있습니다. 이를 위해 DBD가 실행되는 동안 Fog Scout가 녹화 폴더에 계속 기록하고 필요 없는 부분은 스스로 삭제합니다. F8은 라운드 녹화에 표시도 계속 남깁니다.',
     'PC-Ton':
         'PC 소리',
+    'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
+        '녹화에 DBD 소리가 없습니다: Windows가 제공하지 않습니다. Fog Scout는 대신 다른 소리를 녹음하지 않습니다.',
+    'Nur der Ton von Dead by Daylight.':
+        'Dead by Daylight의 소리만.',
+    'Nur der Ton von Dead by Daylight, ohne Musik, Browser und andere Programme. Ersetzt „PC-Ton“.':
+        'Dead by Daylight의 소리만, 음악·브라우저·다른 프로그램 제외. ‘PC 소리’를 대체합니다.',
+    'Nur der Ton von DBD':
+        'DBD 소리만',
+    'Windows nimmt dann nur den Ton von Dead by Daylight auf. Musik, Browser und andere Programme fehlen, „PC-Ton“ geht dafür aus.':
+        '그러면 Windows가 Dead by Daylight의 소리만 녹음합니다. 음악, 브라우저, 다른 프로그램의 소리는 빠지고 ‘PC 소리’는 꺼집니다.',
+    'Dafür nennt Fog Scout Windows die Prozessnummer hinter dem DBD-Fenster. Es benutzt sie nur für den Ton, nur während es aufnimmt oder die letzten Sekunden mitlaufen, und speichert sie nirgends. Das Spiel wird dabei weder geöffnet noch ausgelesen oder verändert.':
+        '이를 위해 Fog Scout는 DBD 창의 프로세스 번호를 Windows에 알려 줍니다. 소리에만, 녹화하거나 마지막 몇 초를 보관하는 동안에만 사용하며 어디에도 저장하지 않습니다. 게임을 열거나 읽거나 변경하지 않습니다.',
+    'Der Hersteller von Dead by Daylight hat das weder geprüft noch ausdrücklich erlaubt.':
+        'Dead by Daylight의 제작사는 이를 확인하지도, 명시적으로 허용하지도 않았습니다.',
+    'Gerade läuft eine Aufnahme: In ihr fehlt ab jetzt der Ton des Spiels. Besser nach der Runde umstellen.':
+        '지금 녹화 중입니다: 지금부터 이 녹화에는 게임 소리가 들어가지 않습니다. 라운드가 끝난 뒤에 바꾸는 것이 좋습니다.',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
         'PC에서 재생되는 모든 소리(Discord 앱 제외). 음악, 브라우저, 다른 음성 프로그램도 포함됩니다.',
     'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
@@ -7564,8 +7580,8 @@ T = {
         '이 녹화에서 무음: {names}.',
     'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
         '어느 오디오 트랙에 무엇이 들어 있는지 알 수 없습니다. 첫 번째 트랙이 들립니다.',
-    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
-        "선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다: Fog Scout는 게임과 배경을 함께 PC 소리로 녹음합니다. '들리는 소리만 업로드'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다",
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln, zum Beispiel weil sie den PC-Ton statt „DBD“ hat. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        "선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다. 예를 들어 ‘DBD’ 대신 PC 소리가 들어 있는 경우입니다. '들리는 소리만 업로드'를 해제하면 모든 오디오 트랙과 함께 업로드됩니다",
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         '인스턴트 클립에 소리가 없습니다: 선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다.',
     'Diese Aufnahme lässt sich nicht pausieren.':

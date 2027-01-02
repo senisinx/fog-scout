@@ -96,7 +96,7 @@ def windows(monkeypatch):
     there, asked = {}, []
 
     def following(_parent, after, cls, _title):
-        assert cls in ownproc.DISCORD_CLASSES
+        assert cls in (*ownproc.DISCORD_CLASSES, ownproc.GAME_CLASS)
         return next((w for w in sorted(there) if w > (after or 0) and (*there[w], "Chrome_WidgetWin_1")[2] == cls), None)
 
     def text(window, buffer, _size):
@@ -129,6 +129,50 @@ def test_discord_is_found_by_its_new_window_and_by_the_one_before(windows):
     assert ownproc.discord_pid() == [12, 14]
     del there[2]
     assert ownproc.discord_pid() == [14]
+
+
+# ------------------------------------------------------------------ the game's sound alone (FSC-0141)
+GAME = "DeadByDaylight  "
+
+
+def test_only_the_window_being_recorded_is_asked_and_only_when_it_is_the_games(windows):
+    there, asked = windows
+    there.update({1: (GAME, 11, ownproc.GAME_CLASS), 2: (GAME, 12, "Notepad"), 3: ("Another game", 13, ownproc.GAME_CLASS),
+                  4: (GAME, 14, ownproc.GAME_CLASS), 5: ("Dead by Daylight", 15, ownproc.GAME_CLASS)})
+    assert [ownproc.game_pid(w) for w in (2, 3, 6, 0)] == [0, 0, 0, 0] and asked == []      # another program's, or gone: nothing is asked
+    assert ownproc.game_pid(4) == 14 and asked == [4]                                       # not the one beside it
+    assert ownproc.game_pid(5) == 15 and ownproc.game_pid(1) == 11 and asked == [4, 5, 1]
+
+
+@pytest.mark.parametrize("names, muted, looked", [(("dbd",), (), True), (("dbd", "discord", "mic"), ("mic",), True), (("pc", "discord"), (), False),
+                                                  ((), (), False), (("dbd",), ("dbd",), False)])
+def test_the_games_process_is_asked_for_only_while_its_track_is_listened_to(monkeypatch, names, muted, looked):
+    asked = []
+    monkeypatch.setattr(ownproc, "discord_pid", lambda: [])
+    monkeypatch.setattr(ownproc, "game_pid", lambda window: asked.append(window) or 55)
+    recording = object.__new__(ownproc.Recording)
+    recording._window, recording._names, recording._clock = 4, names, ownproc.Clock()
+    recording._clock.muted, recording._clock.game = set(muted), 99
+    recording._look_who()
+    assert asked == ([4] if looked else []) and recording._clock.game == (55 if looked else 0)
+
+
+def test_the_games_track_has_the_game_or_nothing(sound):
+    """It is said when it cannot be had, and nothing else is listened to in its place."""
+    clock, log = begun(), []
+    clock.discord = 77
+    sound.source = lambda what: Quiet(what, log, sound)
+
+    def at_time():
+        clock.game = 55 if 2.0 <= sound.now < 4.0 else 0
+        if sound.now >= 6.0 and not clock.ended.is_set():
+            end(clock, sound.now)
+    sound.at_time = at_time
+    sound.run("dbd", clock)
+    assert [(did, what) for did, what, _at in log] == [("open", (ownproc.ONLY_PROCESS, 55)), ("close", (ownproc.ONLY_PROCESS, 55))]
+    off = ("sound", {"track": "dbd", "on": False, "code": ""})
+    assert sound.said == [off, ("sound", {"track": "dbd", "on": True, "code": ""}), off]
+    assert sound.file.written == clock.samples()
 
 
 def test_two_discords_silence_the_track_that_could_leave_out_only_one(windows):
@@ -342,6 +386,7 @@ def test_a_handler_goes_when_windows_let_it_go(activation, monkeypatch):
 
 @pytest.mark.parametrize("order, tracks", [
     ({}, ("pc",)), ({"discord": False, "mic": True}, ("pc", "mic")), ({"pc": True, "discord": True, "mic": True}, ("pc", "discord", "mic")),
+    ({"dbd": True}, ("dbd",)), ({"pc": True, "dbd": True, "discord": True, "mic": True}, ("dbd", "discord", "mic")),      # never the game twice
     ({"pc": False}, ()), ({"pc": False, "mic": True}, ("mic",)), ({"pc": False, "discord": True}, ("discord",))])
 def test_which_tracks_an_order_asks_for(order, tracks):
     assert ownproc.chosen(order) == tracks
@@ -351,7 +396,7 @@ def test_which_tracks_an_order_asks_for(order, tracks):
 def test_a_track_that_is_switched_off_listens_to_nothing_any_more(sound, track):
     """What it listened to is closed, what that had heard already is left out, and the track lasts as long as the picture."""
     clock, opened, closed = begun(), [], []
-    clock.discord = 77
+    clock.discord, clock.game = 77, 55
 
     class Heard:
         def __init__(self, what):
@@ -720,12 +765,27 @@ def places_of(wanted):
     return out
 
 
-def test_a_windows_process_id_is_asked_for_in_one_function_only():
+def test_a_windows_process_id_is_asked_for_in_two_functions_only():
     assert places_of("GetWindowThreadProcessId") == [("ownproc.py", "")]                       # where it is declared …
-    assert places_of("_window_process") == [("ownproc.py", ""), ("ownproc.py", "discord_pid")]      # … and used
+    assert places_of("_window_process") == [("ownproc.py", ""), ("ownproc.py", "game_pid"), ("ownproc.py", "discord_pid")]      # … and used
     tree = next(n for n in tree_of("ownproc.py").body if isinstance(n, ast.FunctionDef) and n.name == "discord_pid")
     asked = [n for n in ast.walk(tree) if isinstance(n, ast.If) and "_window_process" in {names_in(x) for x in ast.walk(n)}]
     assert len(asked) == 1 and names_in(asked[0].test.func.value) == "DISCORD_TITLE"           # only behind the look at its title
+
+
+def test_the_games_process_id_goes_to_the_sound_and_nowhere_else():
+    """The user's exception (docs/regeln/aufnahme.md): asked in one place, behind the look at the window's class and title; kept in one
+    variable, which only what Windows is asked for the sound reads."""
+    tree = next(n for n in tree_of("ownproc.py").body if isinstance(n, ast.FunctionDef) and n.name == "game_pid")
+    asked = [n for n in ast.walk(tree) if isinstance(n, ast.If) and "_window_process" in {names_in(x) for x in ast.walk(n)}]
+    assert len(asked) == 1 and names_in(asked[0].test.left) == "GAME_TITLE"                    # only behind the look at its title …
+    listed = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and names_in(n.func) == "_next_window"]
+    assert len(listed) == 1 and names_in(listed[0].args[2]) == "GAME_CLASS"                    # … among the windows of its class
+    assert places_of("game_pid") == [("ownproc.py", "_look_who")]
+    used = [(fn.name, type(n.ctx).__name__) for fn in ast.walk(tree_of("ownproc.py")) if isinstance(fn, ast.FunctionDef)
+            for n in ast.walk(fn) if isinstance(n, ast.Attribute) and n.attr == "game"]
+    assert sorted(used) == [("__init__", "Store"), ("_look_who", "Store"), ("wanted", "Load"), ("wanted", "Load")]
+    assert not [n for n in ast.walk(tree_of("ownproc.py")) if names_in(n) in ("vars", "__dict__", "repr")]      # nor all of it at once
 
 
 def test_only_threads_of_this_process_are_named():

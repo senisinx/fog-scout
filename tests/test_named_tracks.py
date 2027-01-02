@@ -23,9 +23,9 @@ import test_ytupload
 
 obs, app, qapp = test_sound_sources.obs, test_sound_sources.app, test_sound_sources.qapp
 fake, small = test_ytupload.fake, test_upload_queue.small
-TONE = {"pc": 500, "discord": 900, "mic": 1500}
-NAMES = tuple(TONE)
-SETS = [c for n in (1, 2, 3) for c in itertools.combinations(NAMES, n)]
+TONE = {"pc": 500, "dbd": 700, "discord": 900, "mic": 1500}
+NAMES = ("pc", "discord", "mic")
+SETS = [c for names in (NAMES, ("dbd", "discord", "mic")) for n in (1, 2, 3) for c in itertools.combinations(names, n)]
 CHOICES = [c for n in range(5) for c in itertools.combinations(obsrec.SOURCES, n)]
 Named = obsrec.Named
 
@@ -36,14 +36,14 @@ def _ids(v):
 
 def _meant(names, chosen):
     """What may be heard of a recording with the tracks ``names``, said without the code under test."""
-    ok = {"discord": "discord" in chosen, "mic": "mic" in chosen, "pc": "dbd" in chosen and "other" in chosen}
+    ok = {"dbd": "dbd" in chosen, "discord": "discord" in chosen, "mic": "mic" in chosen, "pc": "dbd" in chosen and "other" in chosen}
     return [s for s in names if ok[s]]
 
 
 def _ticks(chosen):
-    """``chosen`` as the settings say it (clip_choice): the PC's sound has a switch of its own, the game and the background say nothing of it."""
+    """``chosen`` as the settings say it (clip_choice): the PC's sound has a switch of its own, the background says nothing of it."""
     pc = "dbd" in chosen and "other" in chosen
-    return (*(s for s in chosen if s in ("discord", "mic") or not pc), *(("pc",) if pc else ()))
+    return (*(s for s in chosen if s != "other" or not pc), *(("pc",) if pc else ()))
 
 
 def _made(path, names, titles=True, seconds=3):
@@ -112,7 +112,7 @@ def _saved(qapp, app, win, asked=False):
 # ---- what the names say
 @pytest.mark.parametrize("value, want", [
     (["pc", "discord", "mic"], NAMES), (["mic"], ("mic",)), (["mix", "pc", "mic"], ("mix", "pc", "mic")), ([], ()), (None, ()), ("pc", ()), (7, ()),
-    (["pc", "pc"], ()), (["pc", "mix"], ()), (["dbd"], ()), (["pc", 3], ()), ([["pc"]], ()), ({"pc": 1}, ())])
+    (["pc", "pc"], ()), (["pc", "mix"], ()), (["dbd", "mic"], ("dbd", "mic")), (["other"], ()), (["pc", 3], ()), ([["pc"]], ()), ({"pc": 1}, ())])
 def test_only_a_list_of_known_names_says_something(value, want):
     got = obsrec.named(value)
     assert isinstance(got, Named) and got == want and got                         # also an empty one: it is no recording of OBS
@@ -188,6 +188,7 @@ def _f8(obs, app, monkeypatch, src, says, wanted, ffmpeg=True):
 REAL = [(("pc", "discord", "mic"), obsrec.SOURCES), (("pc", "discord", "mic"), ("dbd", "other", "mic")), (("pc", "discord", "mic"), ("dbd",)),
         (("pc", "discord", "mic"), ("dbd", "discord", "mic")), (("pc", "discord", "mic"), ("dbd", "other")), (("pc", "discord", "mic"), ()),
         (("pc", "mic"), obsrec.SOURCES), (("pc", "mic"), ("mic",)), (("pc", "discord"), ("dbd", "other")), (("discord", "mic"), ("dbd", "mic")),
+        (("dbd", "discord", "mic"), ("dbd", "mic")), (("dbd", "mic"), ("discord", "other")), (("dbd",), obsrec.SOURCES),
         (("pc",), obsrec.SOURCES), (("pc",), ("dbd", "discord")), (("mic",), ("dbd", "other"))]
 
 
@@ -199,7 +200,7 @@ def test_an_instant_clip_has_the_mix_first_and_nothing_that_is_off(obs, app, mon
     order = ([want] if len(want) > 1 else []) + [[s] for s in want]
     n = clipedit.probe(d["path"], FF).audio_tracks
     assert d["ok"] and not d["whole"] and [_tones(d["path"], k) for k in range(n)] == order
-    silent = bool(wanted) and wanted != ("dbd",) and not want                      # (only the game: here nothing is chosen)
+    silent = bool(wanted) and not want
     assert (c.mix, c.quiet, c.own, c.tracks) == (not silent, silent, (["mix"] if len(want) > 1 else []) + want, 0)
     assert (d["mix"], d.get("quiet", False), d.get("own", False)) == (not silent, silent, silent)
     if want:                                                                      # and the file itself says so too
@@ -303,7 +304,7 @@ def test_the_switches_are_those_of_the_tracks_there_are(qapp, app, made, names, 
     win = _open(qapp, app, _own(app, made, "a.mkv", names), compact)              # Discord is off
     if compact:
         win.share_btn.click()
-    labels = {"pc": "PC-Ton", "discord": "Discord", "mic": "Mikrofon"}
+    labels = {"pc": "PC-Ton", "dbd": "Spiel", "discord": "Discord", "mic": "Mikrofon"}
     assert _shown(win) == {s: labels[s] for s in names}
     assert win.mix() == {s: 0.0 if s == "discord" else 1.0 for s in names}
     assert not win.clip_sound.isVisibleTo(win) and "OBS" not in " ".join(win.mix_boxes[s].toolTip() for s in names) + win.mix_hint.text()
@@ -437,7 +438,7 @@ def test_a_round_goes_up_with_what_is_chosen_or_stays_here(fake, tmp_path, made,
         got = _sent(fake, tmp_path)
         assert clipedit.probe(got, FF).audio_tracks == 1 and _tones(got) == want
     else:
-        assert fake.inserts == 0 and ("keine Quelle" if wanted == ("dbd",) else "PC-Ton") in str(s.told("failed"))
+        assert fake.inserts == 0 and "PC-Ton" in str(s.told("failed"))
     assert s.copies() == []
 
 
@@ -520,7 +521,8 @@ def test_what_is_off_in_an_export_is_not_said_to_be_in_it(qapp, app, tmp_path, m
 
 
 @pytest.mark.parametrize("n, mix, mask, within, want", [
-    (3, {"pc": 1.0, "discord": 0.0, "mic": 0.5}, Named(NAMES), (), ("pc", "mic")), (3, {"pc": 1.0}, Named(("pc", "mic")), (), NAMES), (3, None, Named(), (), NAMES),
+    (3, {"pc": 1.0, "discord": 0.0, "mic": 0.5}, Named(NAMES), (), ("pc", "mic")), (3, {"pc": 1.0}, Named(("pc", "mic")), (), obsrec.NAMED_SOURCES), (3, None, Named(), (), obsrec.NAMED_SOURCES),
+    (2, {"dbd": 1.0, "mic": 0.0}, Named(("dbd", "mic")), (), ("dbd",)),
     (3, dict.fromkeys(obsrec.EVERY_SOURCE, 0.0), Named(NAMES), (), ()), (0, None, Named(), (), ()), (1, None, 31, ("pc",), ("pc",)), (5, {"dbd": 1.0}, 31, (), ()),
     (1, {"dbd": 0.0}, 31, ("pc",), ())])
 def test_what_is_in_the_sound_taken_of_a_file(n, mix, mask, within, want):
@@ -533,7 +535,7 @@ def test_a_clip_says_what_is_in_it_only_when_there_is_something_to_say(tmp_path)
     a, b = (tmp_path / obsrec.CLIPS_INDEX).read_text(encoding="utf-8").splitlines()
     assert "within" not in json.loads(a) and json.loads(b)["within"] == ["pc"]
     assert [obsrec.clip_within(c) for c in obsrec.load_clips(str(tmp_path))] == [(), ("pc",)]
-    assert obsrec.clip_within(SimpleNamespace(within=["x"])) == obsrec.clip_within(SimpleNamespace(within="pc")) == NAMES      # unreadable: anything
+    assert obsrec.clip_within(SimpleNamespace(within=["x"])) == obsrec.clip_within(SimpleNamespace(within="pc")) == obsrec.NAMED_SOURCES      # unreadable: anything
 
 
 @pytest.mark.parametrize("off, sure", [({}, True), ({"pc": 0.0}, False), ({"mic": 0.0}, False)], ids=["all on", "pc off", "mic off"])
@@ -732,3 +734,11 @@ def test_an_instant_clip_is_cut_by_the_tracks_of_the_buffer_not_those_recorded_n
 
 def test_obs_does_not_name_the_tracks_of_its_buffer():
     assert obsrec.ObsSource(None).saved_tracks(None) is None
+
+
+@pytest.mark.parametrize("names, mix, missing", [
+    (("pc", "mic"), {"dbd": 1.0, "mic": 1.0}, []), (("dbd", "mic"), {"pc": 1.0, "mic": 1.0}, []), (("dbd",), {"dbd": 1.0, "mic": 1.0}, ["mic"]),
+    (("mic",), {"dbd": 1.0, "mic": 1.0}, ["dbd"])])
+def test_the_game_is_not_missing_where_the_sound_of_the_pc_is(names, mix, missing):
+    """FSC-0141: recordings of both kinds, and of OBS, in one montage."""
+    assert obsrec.not_there(len(names), mix, (), Named(names)) == missing

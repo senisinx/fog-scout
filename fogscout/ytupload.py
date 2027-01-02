@@ -689,8 +689,8 @@ def sound_unknown_text(why: str) -> str:
     if why == "none":
         return _("für den Ton ist keine Quelle gewählt (Einstellungen → Aufnahmen → „Sofort-Clip (F8) mit Ton von“)")
     if why == "own":
-        return _("keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund "
-                 "zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch")
+        return _("keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln, zum Beispiel weil sie den PC-Ton statt „DBD“ hat. "
+                 "Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch")
     if why == "clip":
         return _("bei diesem Clip ist nicht sicher, dass seine erste Tonspur nur die gewählten Quellen enthält. Ohne das "
                  "Häkchen „Nur den hörbaren Ton hochladen“ geht er mit allen Tonspuren hoch")

@@ -1,4 +1,4 @@
-"""Fog Scout's own recording: a process of its own that records one window and up to three sound tracks (FSC-0099).
+"""Fog Scout's own recording: a process of its own that records one window and its sound tracks (FSC-0099).
 
 ``ownrec`` starts Fog Scout itself in this role (``--own-recording``, __main__) and tells it by its standard input what to do,
 one JSON object per line: first what to record, then ``{"do": "start"}``, ``"pause"``, ``"resume"`` and ``"stop"`` – a "stop"
@@ -20,7 +20,8 @@ ends; ownrec.join makes them one.
 
 Windows' own ways only: the picture comes from Windows Graphics Capture (the window as the compositor has it), H.264 from the
 graphics driver's encoder through Media Foundation, the sound from WASAPI. Nothing is asked of the game: no process is opened,
-no hook, no process id but Discord's (``discord_pid``). Standard library only – no Qt, numpy, OpenCV or onnxruntime."""
+no hook. Two process ids are asked for, and only to tell Windows whose sound is meant: Discord's (``discord_pid``) and, when the
+user wants the game's sound alone (FSC-0141), that of the window being recorded (``game_pid``). Standard library only – no Qt, numpy, OpenCV or onnxruntime."""
 from __future__ import annotations
 
 import ctypes
@@ -52,15 +53,17 @@ MIN_FREE = 1024 ** 3                    # the drive this full: the files are clo
 SIZE_S = 1.0                            # another size for so long is one: a window that comes back is tiny for a picture
 STUCK_S = 10.0                          # a sound track that has not moved for so long is told; without Fog Scout: time to end
 
-TRACKS = ("pc", "discord", "mic")       # all but Discord, Discord, the microphone
+TRACKS = ("pc", "dbd", "discord", "mic")    # all but Discord, the game alone, Discord, the microphone
 PICTURE = "picture"
 TWO_DISCORDS = "two discords"           # Windows can leave one program out, not two: the PC's track is silent meanwhile
 MUTED = "switched off"                  # the user does not want this track any more: silent on purpose
 
 
 def chosen(order: dict) -> tuple:
-    """The sound tracks that ``order`` asks for: none at all is one that is only a picture. The PC's unless it is switched off."""
-    return tuple(t for t in TRACKS if order.get(t, t == "pc"))
+    """The sound tracks that ``order`` asks for: none at all is one that is only a picture. The PC's unless it is switched off –
+    or the game's alone is wanted: that is in the PC's too, and Windows can leave only one program out (Discord)."""
+    wanted = [t for t in TRACKS if order.get(t, t == "pc")]
+    return tuple(t for t in wanted if t != "pc" or "dbd" not in wanted)
 
 
 def megabits(width: int, height: int) -> int:
@@ -233,9 +236,8 @@ DISCORD_TITLE = re.compile(r"(^|.* - )Discord( PTB| Canary)?")
 
 def discord_pid() -> list:
     """The process behind Discord's window (open, minimised or in the notification area) – of every Discord there is: it and its
-    test versions run side by side. Windows needs it to keep Discord's sound apart. The only place in Fog Scout that asks for a
-    window's process, and only for a window that is Discord's by its class and title – never the game's; the process itself is
-    not opened."""
+    test versions run side by side. Windows needs it to keep Discord's sound apart. Asked only for a window that is Discord's
+    by its class and title; the process itself is not opened."""
     text, found = ctypes.create_unicode_buffer(512), []
     for cls in DISCORD_CLASSES:
         window = None
@@ -247,6 +249,25 @@ def discord_pid() -> list:
                 if pid.value and pid.value not in found:
                     found.append(pid.value)
     return found
+
+
+GAME_CLASS, GAME_TITLE = "UnrealWindow", "deadbydaylight"      # as capture.is_game_window
+
+
+def game_pid(window: int) -> int:
+    """FSC-0141, allowed by the user for the sound alone: the process behind ``window``, the one that is being recorded – 0 unless it is
+    Dead by Daylight's by its class and title. Windows needs it to keep the game's sound apart. Only while it is recorded and only for the
+    track "dbd" (Recording._look_who); told to nobody, written nowhere, and the process itself is not opened."""
+    found = None
+    while (found := _next_window(None, found, GAME_CLASS, None)) and found != window:
+        pass
+    if not found:
+        return 0
+    text, pid = ctypes.create_unicode_buffer(512), c_uint32()
+    _window_text(found, text, len(text))
+    if GAME_TITLE in text.value.lower().replace(" ", ""):
+        _window_process(found, byref(pid))
+    return pid.value
 
 
 def lift_driver_threads(starting: threading.Event):
@@ -801,6 +822,7 @@ class Clock:
         self.begun, self.ended = threading.Event(), threading.Event()
         self.paused = 0.0                                              # since when it is paused; 0: it is not
         self.discord, self.two_discords = 0, False
+        self.game = 0                                                  # game_pid()'s answer; 0: not asked, or it is not the game's window
         self.muted: set = set()                                        # the tracks that listen to nothing any more (Orders.muted)
         self.microphone = str                                          # () -> the id of the one chosen, "" = Windows' default
 
@@ -840,7 +862,7 @@ class Track(threading.Thread):
         return self._default
 
     def wanted(self):
-        """What to listen to now; None: nothing (Discord is not open, or twice, or the track was switched off)."""
+        """What to listen to now; None: nothing (Discord is not open, or twice, the game's window is none, or the track was switched off)."""
         muted, chosen = self.track in self._clock.muted, self.track == "mic" and self._clock.microphone()
         if muted or chosen:                                            # what was Windows' default before is not opened for it later
             self._default, self._looked = "", float("-inf")
@@ -850,6 +872,8 @@ class Track(threading.Thread):
             return MIC, chosen or self._windows_default()
         if self.track == "discord":
             return (ONLY_PROCESS, self._clock.discord) if self._clock.discord else None
+        if self.track == "dbd":                                        # nothing else in its place, ever
+            return (ONLY_PROCESS, self._clock.game) if self._clock.game else None
         if self._clock.two_discords:
             return None
         return ALL_BUT_PROCESS, self._clock.discord or os.getpid()     # never Discord – not even when it is not recorded
@@ -972,8 +996,8 @@ class Recording:
     def run(self, orders: Orders) -> str:
         """Records until something ends it; returns what."""
         step("recording")
-        self._clock.note_discord(discord_pid())
         self._clock.muted, self._clock.microphone = orders.muted, lambda: orders.microphone
+        self._look_who()
         self._tracks = [Track(n, part_path(self._base, n), self._clock) for n in self._names]
         for t in self._tracks:
             t.start()
@@ -1000,10 +1024,16 @@ class Recording:
                 return why
             if now >= look:
                 look = now + DISCORD_S
-                self._clock.note_discord(discord_pid())
+                self._look_who()
             if now >= tell:
                 tell = now + 1.0
                 self._look_after(now, started)
+
+    def _look_who(self):
+        """Whose sound is to be kept apart: Discord's, and the game's only for a track of its own that is listened to."""
+        clock = self._clock
+        clock.note_discord(discord_pid())
+        clock.game = game_pid(self._window) if "dbd" in self._names and "dbd" not in clock.muted else 0
 
     def _take(self, texture, at: float):
         if self._slots is None:                                        # the first picture: here the recording begins

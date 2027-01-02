@@ -102,7 +102,7 @@ FEATURES = (
     _f("recordings", off={"rec_on": False, "rec_scenes": False}, pages="recordings",
        places="rec obs recordings", chapters="recordings editor", commands="record clip",
        hotkeys="mark_clip record_toggle record_pause",
-       keys="player_part rec_own_told rec_own_pc rec_own_discord rec_own_mic rec_pre rec_buffer_auto rec_obs_start rec_window "
+       keys="player_part rec_own_told rec_own_pc rec_own_dbd rec_own_discord rec_own_mic rec_pre rec_buffer_auto rec_obs_start rec_window "
             "rec_overlay rec_merge rec_farming_dir rec_early rec_instant rec_clip_notify rec_audio rec_audio_dbd "
             "rec_audio_discord rec_audio_desktop rec_audio_mic rec_voices_told rec_tracks clip_sound clips_hide_shared "
             "clip_censor_on editor_autosave",

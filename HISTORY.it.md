@@ -4,6 +4,7 @@
 
 Le novità per gli utenti in ogni versione di Fog Scout, la più recente per prima. Questa lista in italiano inizia dalla 1.57.90; le versioni precedenti sono solo in inglese.
 
+- **Solo l'audio di DBD 2.0.5** – Registrata senza OBS, una partita può avere solo l'audio del gioco, senza musica, browser e altri programmi: Impostazioni → Registrazioni → Suono → «DBD». È disattivato finché non lo attivi.
 - **Meno memoria 2.0.4** – Con più lingue di gioco attive, dopo una partita Fog Scout usa molta meno memoria.
 - **Registrazioni pronte prima 2.0.3** – Registrata senza OBS e con Discord o il microfono, una partita è pronta molto prima.
 - **Meno fatica per gli occhi e piccole correzioni 2.0.2** – Il nero OLED ora è un grigio molto scuro e affatica meno gli occhi. La registrazione senza OBS parte subito anche se OBS non risponde. Una registrazione eliminata poco prima di chiudere Fog Scout viene davvero eliminata. Il log non contiene più i nomi di registrazioni, clip e avversari.
