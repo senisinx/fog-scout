@@ -90,10 +90,12 @@ class Row:
 
 
 def _masks(part):
-    b, g, r = (part[:, :, i].astype(np.int16) for i in range(3))
-    white = (b > 170) & (g > 170) & (r > 170) & (np.abs(r - b) < 40)
-    red = (r > 140) & (r - np.maximum(g, b) > 80)
-    return white.astype(np.uint8), red.astype(np.uint8)
+    # FSC-0140: in bytes by OpenCV – the same pixels as, in int16, (b > 170) & (g > 170) & (r > 170) &
+    # (abs(r - b) < 40) and (r > 140) & (r - max(g, b) > 80); a difference cut off at 0 is not above 80 either way
+    b, g, r = cv2.split(np.ascontiguousarray(part[:, :, :3]))
+    white = cv2.inRange(np.minimum(np.minimum(b, g), r), 171, 255) & cv2.inRange(cv2.absdiff(r, b), 0, 39)
+    red = cv2.inRange(r, 141, 255) & cv2.inRange(cv2.subtract(r, cv2.max(g, b)), 81, 255)
+    return white >> 7, red >> 7
 
 
 def _glyphs(red, x0, y0, x1, y1, h_word):

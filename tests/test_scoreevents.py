@@ -395,3 +395,28 @@ def test_the_ring_found_with_all_middles_at_once_is_the_one_found_one_at_a_time(
         assert scoreevents.ring_progress(pic, r) == want
         found += want is not None
     assert found >= 25                              # … and not only "no ring" on both sides
+
+
+def test_the_masks_of_words_and_points_are_the_ones_of_the_plain_formula():
+    """FSC-0140: white and red are found in bytes by OpenCV – pixel for pixel what the formula in int16 gave,
+    also right at every threshold."""
+    from fogscout import scoreevents
+
+    def plain(part):
+        b, g, r = (part[:, :, i].astype(np.int16) for i in range(3))
+        white = (b > 170) & (g > 170) & (r > 170) & (np.abs(r - b) < 40)
+        red = (r > 140) & (r - np.maximum(g, b) > 80)
+        return white.astype(np.uint8), red.astype(np.uint8)
+
+    rng = np.random.default_rng(141)
+    edge = np.array([0, 1, 39, 40, 41, 59, 60, 61, 80, 81, 82, 130, 131, 140, 141, 142, 169, 170, 171, 172, 209, 210,
+                     211, 221, 222, 254, 255], np.uint8)
+    grid = np.stack(np.meshgrid(edge, edge, edge, indexing="ij"), axis=-1).reshape(-1, 27, 3)       # every triple
+    pictures = [grid, rng.integers(0, 256, (120, 160, 3), dtype=np.uint8),
+                rng.integers(150, 256, (120, 160, 3), dtype=np.uint8)] + _score_pictures()
+    pictures.append(np.dstack([pictures[1], pictures[1][:, :, 0]])[:, :, :3])                        # a view of BGRA
+    for part in pictures:
+        want, got = plain(part), scoreevents._masks(part)
+        for w, g in zip(want, got):
+            assert g.dtype == np.uint8 and g.shape == w.shape and np.array_equal(w, g)
+    assert plain(grid)[0].any() and plain(grid)[1].any()
