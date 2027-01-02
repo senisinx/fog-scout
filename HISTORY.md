@@ -4,6 +4,7 @@
 
 What changed for users in each version of Fog Scout, the Dead by Daylight clock callout overlay for Windows, newest first. Older versions have a title only. Up to 1.8.91 the program was called "DbD Map Scout". The numbering was restarted at 1.2, so some version numbers mentioned in older texts belong to the earlier series. The detailed development notes are available only in German.
 
+- **Marked moments keep to your sound 2.0.7** – Clips made from the marks of a round have only the sound you chose for clips. Until now Discord and your microphone were in them even when switched off. Clips you made that way before stay as they are.
 - **The background beside it 2.0.6** – Beside “DBD” you can also record everything else your PC plays, on a track of its own: Settings → Recordings → Sound → “Background”. It is off until you switch it on, and can be turned down or left out in the clip editor.
 - **Only the sound of DBD 2.0.5** – Recorded without OBS, a round can have just the sound of the game, without music, browser and other programs: Settings → Recordings → Sound → “DBD”. It is off until you switch it on.
 - **Less memory 2.0.4** – With several game languages switched on, Fog Scout needs noticeably less memory after a round.

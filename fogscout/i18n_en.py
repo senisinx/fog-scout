@@ -5770,6 +5770,10 @@ EN = {
         'Export without this sound',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':
         'Exports the clip; the sources named are missing in it.',
+    'Sie sind stumm, weil sich der für Clips gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'They are silent because the sound chosen for clips cannot be separated for certain – the editor can bring it back.',
+    'Sie sind stumm: Keine der für Clips gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'They are silent: none of the sound sources chosen for clips is on its own in this recording.',
     'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
         'The instant clip is silent because the chosen sound cannot be separated for certain – the editor can bring it back.',
     'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':

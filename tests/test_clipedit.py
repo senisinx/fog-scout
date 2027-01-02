@@ -1853,6 +1853,60 @@ def test_marks_are_cut_one_clip_each_and_a_second_run_makes_only_what_is_missing
     assert clipedit.cut_marks(clip, spans, cdir, cancel=stop) == []       # cancelled before the first cut
 
 
+def _tone(path, track, hz):
+    """How loud ``hz`` is in the audio track ``track`` of ``path`` (RMS, 0 to 1)."""
+    import numpy
+    raw = subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-i", path, "-map", f"0:a:{track}", "-ac", "1", "-ar", "8000", "-f", "f32le", "-"],
+                         capture_output=True).stdout
+    x = numpy.frombuffer(raw, "f4")
+    return abs(numpy.dot(x, numpy.exp(-2j * numpy.pi * hz * numpy.arange(len(x)) / 8000))) / max(1, len(x))
+
+
+TONES = {"dbd": 300, "discord": 700, "mic": 1100, "other": 1700}
+
+
+@pytest.fixture(scope="module")
+def voices(tmp_path_factory):
+    """A round with the mix and a tone for each source behind it."""
+    out = str(tmp_path_factory.mktemp("voices") / "2026-10-17 21-40 Coal Tower.mkv")
+    tones = [a for hz in TONES.values() for a in ("-f", "lavfi", "-i", f"sine=frequency={hz}:duration=8")]
+    subprocess.run([FF, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=duration=8:size=160x90:rate=30", *tones,
+                    "-filter_complex", "[1:a][2:a][3:a][4:a]amix=inputs=4:normalize=0[m]", "-map", "0:v", "-map", "[m]",
+                    "-map", "1:a", "-map", "2:a", "-map", "3:a", "-map", "4:a", "-c:v", "libx264", "-g", "30", "-c:a", "aac", out], check=True)
+    return out
+
+
+@pytest.mark.parametrize("mask", [0b11111, obsrec.Named((obsrec.MIX, "dbd", "discord", "mic", "other"))], ids=["obs", "own"])
+@pytest.mark.parametrize("choice", [("dbd",), ("dbd", "mic"), ("dbd", "discord", "mic", "other"), ()])
+def test_mark_clips_have_the_chosen_sound_only(voices, tmp_path, mask, choice):
+    """FSC-0143: they had the recording's first track, which is everything – Discord and the microphone also where they are off."""
+    info = clipedit.probe(voices)
+    sound, said = obsrec.chosen_sound(info.audio_tracks, choice, mask)
+    [(out, _s, _e, state, err)] = clipedit.cut_marks(voices, [(2.0, 5.0)], str(tmp_path), sound=sound)
+    assert state == "made", err
+    got = clipedit.probe(out)
+    if not choice:
+        assert got.audio_tracks == 0 and not said["quiet"]
+        return
+    heard = {s for s, hz in TONES.items() if _tone(out, 0, hz) > 0.01}
+    assert heard == set(choice) and said["mix"] is True and not said["quiet"] and 2.5 <= got.duration <= 4.5
+    if isinstance(mask, obsrec.Named):                                       # what is off is not in the file at all
+        assert got.audio_tracks == (1 if len(choice) == 1 else 1 + len(choice)) == len(said["own"])
+
+
+def test_the_chosen_sound_of_a_clip():
+    """What cannot be told apart is silent and the entry says so; with everything wanted one track is as good as five."""
+    everything = ("dbd", "discord", "mic", "other")
+    (maps, _codec), said = obsrec.chosen_sound(1, ("dbd",), 1)
+    assert "[0:a:0]volume=0[aout]" in maps and said["quiet"] and not said["mix"]
+    assert obsrec.chosen_sound(1, everything, 1)[0][0] == ["-map", "0"] and not obsrec.chosen_sound(1, everything, None)[1]["quiet"]
+    assert obsrec.chosen_sound(3, ("dbd",), None)[1]["quiet"]                # tracks nobody noted
+    assert not obsrec.chosen_sound(0, ("dbd",), 1)[1]["quiet"]               # a recording without sound
+    (maps, _codec), said = obsrec.chosen_sound(2, ("mic",), obsrec.Named(("dbd", "discord")))
+    assert maps == ["-map", "0:v", "-an"] and said["quiet"] and said["own"] == []
+    assert obsrec.chosen_sound(3, ("dbd",), obsrec.Named())[0][0] == ["-map", "0:v", "-an"]       # not known: nothing of it
+
+
 # ---- CR-005 (code review): the export queue and the playback threads
 def test_a_name_reserved_by_a_queued_export_is_not_given_twice(tmp_path):
     first = clipedit.unique_path(str(tmp_path), "clip", ".mp4")

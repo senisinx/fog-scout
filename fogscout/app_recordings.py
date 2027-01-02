@@ -2599,6 +2599,7 @@ class RecordingsTab:
         from . import clipedit
         clip_s = int(self.settings.get("rec_clip_s", 0) or obsrec.DEFAULT_CLIP_S)
         cdir = obsrec.clips_dir(folder)
+        choice, mask = obsrec.clip_choice(self.settings), obsrec.round_tracks(r.extra)       # FSC-0143: the sound of every clip
         cancel = self._mark_job = threading.Event()
         self._mark_path = path
         if self._rec_protect(path):                        # FSC-0087: now, not at the next tick – and too late
@@ -2616,16 +2617,17 @@ class RecordingsTab:
             self.events.put(("call", self._rec_marks_progress, (done, total)))
 
         def run(out=None, away=False):
-            keys = {}
+            keys, said = {}, {}
             try:
                 info = clipedit.probe(path)
+                sound, said = obsrec.chosen_sound(info.audio_tracks if info.ok else -1, choice, mask)
                 spans = clipedit.mark_spans(r.marks, clip_s, info.duration if info.ok else 0.0)
                 res = clipedit.cut_marks(path, spans, out or cdir, cancel=cancel, progress=progress,
-                                         taken=running_saves, keys=keys)
+                                         taken=running_saves, keys=keys, sound=sound)
             except Exception as e:                    # an answer, never a dead thread with the job still "running"
                 log.exception("Marken-Clips")
                 res = e
-            self.events.put(("call", self._rec_marks_done, (r, res, cancel.is_set(), keys, *([away] if away else []))))
+            self.events.put(("call", self._rec_marks_done, (r, res, cancel.is_set(), keys, away, said)))
 
         def begin(*there):
             threading.Thread(target=run, args=there, daemon=True, name="mark-clips").start()
@@ -2642,7 +2644,8 @@ class RecordingsTab:
             job.set()
             self.rec_job_var.set(_("Marken-Clips werden abgebrochen …"))
 
-    def _rec_marks_done(self, r, res, cancelled, keys, away=False):
+    def _rec_marks_done(self, r, res, cancelled, keys, away=False, sound=None):
+        """``sound``: what the entries of the clips say of it (obsrec.chosen_sound)."""
         self._mark_job = None
         self.rec_marks_btn.configure(state="normal")
         if self.rec_job_cancel_btn.winfo_manager():
@@ -2656,7 +2659,7 @@ class RecordingsTab:
         for out, start, end, _state, _err in made:             # into the clips index through the recorder thread
             self.recorder.add_clip(key=keys[out], kind="clip", source=r.t, map_id=r.map_id,
                                    label=r.label, role=r.role, killer=r.killer, farming=r.farming,
-                                   seconds=round(end - start, 1))
+                                   seconds=round(end - start, 1), **(sound or {}))
         failed = [x for x in res if x[3] == "failed"]
         for out, _start, _end, _state, err in failed:
             log.info("Marken-Clip nicht geschnitten: %s", unnamed(err, (out, os.path.basename(out), os.path.basename(r.file))))
@@ -2666,6 +2669,10 @@ class RecordingsTab:
             text += " " + _("Abgebrochen.")
         if away and made:
             text += " " + _("Das Clip-Laufwerk ist nicht angeschlossen. Sie liegen jetzt im normalen Aufnahmeordner unter „Clips“.")
+        if made and (sound or {}).get("quiet"):
+            text += " " + (_("Sie sind stumm: Keine der für Clips gewählten Tonquellen gibt es in dieser Aufnahme einzeln.") if "own" in sound else
+                           _("Sie sind stumm, weil sich der für Clips gewählte Ton nicht sicher trennen lässt – im Editor lässt er "
+                             "sich zurückholen."))
         self.rec_job_var.set(text)
         self._log(text, "Fehler" if failed else "System")
         self._rec_dirty = True

@@ -178,7 +178,7 @@ def test_the_clips_of_the_marks_go_there_too(tmp_path, monkeypatch, answer):
         _rec_selected=lambda: Recording(t=5.0, file="r.mkv", label="Ormond", marks=[60.0, 200.0]))
     for name in ("_rec_marks_progress", "_rec_marks_done"):
         setattr(app, name, types.MethodType(getattr(RecordingsTab, name), app))
-    monkeypatch.setattr(clipedit, "probe", lambda _p: types.SimpleNamespace(ok=True, duration=300.0))
+    monkeypatch.setattr(clipedit, "probe", lambda _p: types.SimpleNamespace(ok=True, duration=300.0, audio_tracks=0))
     monkeypatch.setattr(clipedit, "cut", lambda _p, _s, _e, out, *_a, **_k: (bool(open(out, "xb").close() or 1), ""))
     os.makedirs(tmp_path / "Clips")
     RecordingsTab._rec_marks_clips(app)

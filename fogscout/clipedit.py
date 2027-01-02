@@ -858,13 +858,13 @@ def mark_spans(marks, clip_s: float, duration: float = 0.0) -> list:
 
 
 def cut_marks(path: str, spans, cdir: str, ffmpeg: str | None = None, run=None, cancel=None,
-              progress=None, taken=None, keys: dict | None = None) -> list:
+              progress=None, taken=None, keys: dict | None = None, sound=None) -> list:
     """One copy-mode ``cut`` per span of ``path`` into ``cdir``, named ``clip_name`` + ".mp4" – a span whose clip
     is there already (or being written) is skipped, so a second run makes only what is missing. ``cancel`` (a
     threading.Event) stops before the next cut; ``progress(done, total)`` after each span. Returns
     [(out, start, end, state, error)] with state "made" / "there" / "failed" (spans not reached are left out).
     ``taken()``: files other exports will write (1.57.174: waiting in the queue, they do not exist yet). ``keys``: gets the
-    filekey of each clip made, as ``keys[out]``."""
+    filekey of each clip made, as ``keys[out]``. ``sound``: as in cut."""
     done = []
     spans = list(spans)
     for i, (start, end) in enumerate(spans):
@@ -876,7 +876,7 @@ def cut_marks(path: str, spans, cdir: str, ffmpeg: str | None = None, run=None, 
             done.append((out, start, end, "there", ""))
         else:
             at = filekey.clip_place(out)
-            ok, err = cut(path, start, end, out, "copy", ffmpeg=ffmpeg, run=run)
+            ok, err = cut(path, start, end, out, "copy", ffmpeg=ffmpeg, run=run, sound=sound)
             if ok and keys is not None:
                 keys[out] = filekey.of_clip(out, at)
             done.append((out, start, end, "made" if ok else "failed", err))
@@ -923,7 +923,7 @@ def _publish(tmp: str, out: str) -> tuple[bool, str]:
 def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpeg: str | None = None,
         run=None, target_mb: float = DEFAULT_TARGET_MB, info: Info | None = None,
         retry: bool = True, censor=None, censor_style: str = "pixel", mix=None,
-        encoding: Encoding | None = None, limit_mb: float | None = None) -> tuple[bool, str]:
+        encoding: Encoding | None = None, limit_mb: float | None = None, sound=None) -> tuple[bool, str]:
     """Write the stretch ``start``..``end`` of ``path`` to ``out``. "copy" = stream copy (seconds of work; the
     cut lands on the key frame before ``start``, so the clip may begin up to a few seconds early), "exact" =
     frame exact, picture re-encoded (x264 veryfast, CRF 18; a 30-s clip takes some seconds), sound as AAC;
@@ -933,8 +933,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     volume} over the recording's own audio tracks (obsrec.audio_graph) – one track as it is stays a stream copy,
     anything else re-encodes the sound (AAC), the picture stays as the mode says. ``encoding`` (1.15): the encoder,
     quality and picture height of a re-encoded clip (encoders.Encoding; None = x264 veryfast CRF 18 as before).
-    ffmpeg writes ``out`` + PART_EXT, renamed to ``out`` once it succeeded. Returns (ok, ffmpeg's last words on
-    failure)."""
+    ffmpeg writes ``out`` + PART_EXT, renamed to ``out`` once it succeeded. ``sound`` (FSC-0143): (map, codec arguments) of a
+    plain copy instead of ``mix`` (obsrec.chosen_sound). Returns (ok, ffmpeg's last words on failure)."""
     ffmpeg = ffmpeg or ffmpeg_exe()
     if not ffmpeg:
         return False, "ffmpeg fehlt"
@@ -972,6 +972,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     args = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{start:.3f}", "-to", f"{end:.3f}",
             *media_input(path)]
     vf = ""
+    if sound is not None and (mode != "copy" or mix):
+        raise ValueError("sound: a plain copy only")
     if mode == "discord":
         kbps, h, fps = discord_plan(end - start, target_mb, info)
         vf = f"scale=-2:{h},fps={fps:g}"
@@ -983,6 +985,8 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
         args += enc.video_args() + ["-c:a", "aac", "-b:a", "160k"]
     elif flt:                                                   # mixed sound: picture copied, sound re-encoded
         args += ["-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-avoid_negative_ts", "make_zero"]
+    elif sound is not None:
+        args += [*sound[0], *sound[1], "-avoid_negative_ts", "make_zero"]
     else:
         args += ["-c", "copy", "-avoid_negative_ts", "make_zero"]
     if mode != "copy":                                          # FSC-0080: ``-to`` alone lets a picture past the end in
@@ -1002,7 +1006,7 @@ def cut(path: str, start: float, end: float, out: str, mode: str = "copy", ffmpe
     if flt:
         graphs.append(flt)
     before = len(args)
-    if censor or flt or amap != "0:a?":
+    if sound is None and (censor or flt or amap != "0:a?"):
         # as without a filter one track goes into the clip, never all of the recording's
         args += ["-map", vmap] + (["-an"] if amap is None else ["-map", "0:a:0?" if amap == "0:a?" else amap])
     tmp, fmt = _writing(out)

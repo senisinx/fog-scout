@@ -7331,6 +7331,10 @@ T = {
         'この音声なしで書き出す',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':
         'クリップを書き出します。挙げた音源は含まれません。',
+    'Sie sind stumm, weil sich der für Clips gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'クリップ用に選んだ音声を確実に分離できないため無音です – エディターで元に戻せます。',
+    'Sie sind stumm: Keine der für Clips gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        '無音です：クリップ用に選んだ音声ソースはどれもこの録画に単独では入っていません。',
     'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
         '選んだ音声を確実に分離できないため、インスタントクリップは無音です – エディターで元に戻せます。',
     'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':

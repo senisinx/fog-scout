@@ -7331,6 +7331,10 @@ T = {
         '이 소리 없이 내보내기',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':
         '클립을 내보냅니다. 표시된 소스는 들어가지 않습니다.',
+    'Sie sind stumm, weil sich der für Clips gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        '클립용으로 선택한 소리를 확실히 분리할 수 없어 소리가 없습니다 – 편집기에서 되살릴 수 있습니다.',
+    'Sie sind stumm: Keine der für Clips gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        '소리가 없습니다: 클립용으로 선택한 소리 소스 중 이 녹화에 따로 녹음된 것이 없습니다.',
     'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
         '선택한 소리를 확실히 분리할 수 없어 인스턴트 클립에 소리가 없습니다 – 편집기에서 되살릴 수 있습니다.',
     'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':
