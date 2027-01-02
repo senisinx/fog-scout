@@ -7546,14 +7546,18 @@ T = {
         '你的录像中也可能听到其他人的声音 – 来自 Discord、麦克风或电脑声音。请事先告诉他们，并且只在通话中所有人都同意时录制；在许多地方这是必须的。即时片段（F8）和上传到 YouTube 也是如此。',
     'Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         '再次去除 Discord：它位于单独的音轨。请在片段编辑器中关闭它 并重新保存 – 新文件就不含 Discord。录像和即时片段本身仍保留声音。哪些声音上传到 YouTube，可在 设置 → 连接 → YouTube 中设定。',
-    'Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
-        '电脑声音中可能包含音乐和其他程序中的人声。音乐的权利可能属于他人。',
+    'Im PC-Ton und im Hintergrund können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
+        '电脑声音和背景中可能包含音乐和其他程序中的人声。音乐的权利可能属于他人。',
     'Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         '即时片段中你的麦克风声音。通话中的所有人都必须同意录制。',
     'F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8 会将最后几秒以 MP4 保存到“Clips”文件夹，画面不重新编码，几秒即可完成。音轨 1 是下方选择的混音（任何播放器都能播放），其后是所选的各个声源，供片段编辑器使用。为此，Fog Scout 会在 DBD 运行期间持续写入录像文件夹，并自行删除不需要的部分。F8 仍会在对局录像中设置标记。',
     'PC-Ton':
         '电脑声音',
+    'Alles andere, was dein PC abspielt, auf einer eigenen Tonspur, ohne DBD und die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        '电脑播放的其他所有声音，单独一条音轨，不含 DBD 和 Discord 应用。也包括音乐、浏览器和其他语音程序。',
+    'Der Hintergrund fehlt in der Aufnahme: Windows gibt ihn nicht her, oder zwei Discord-Programme sind offen.':
+        '录像中缺少背景声音：Windows 没有提供，或者同时打开了两个 Discord 程序。',
     'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
         '录像中缺少 DBD 的声音：Windows 没有提供。Fog Scout 不会录制其他声音来代替。',
     'Nur der Ton von Dead by Daylight.':

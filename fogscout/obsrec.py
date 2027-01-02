@@ -192,10 +192,10 @@ DEFAULT_CLIP_SOURCES = SOURCES                             # F8: 1.11.4 (user: "
 LEGACY = -1                                                # 1.8.5 recordings: track 2 = everything but Discord
 WHOLE = -2                                                 # the game has no track of its own: it is in track 1, everything
 # FSC-0099: the tracks of a recording made without OBS, by name (Named). PC = everything the PC plays but the Discord app, or
-# FSC-0141 instead of it the game alone (never both). The first track of a file with several of them is their MIX (test round 1.65: every other player
+# FSC-0141 instead of it the game alone (never both), FSC-0142 and the rest beside that (other). The first track of a file with several of them is their MIX (test round 1.65: every other player
 # plays the first track only, and there Discord and the microphone were missing).
 PC, MIX = "pc", "mix"
-NAMED_SOURCES = (PC, "dbd", "discord", "mic")
+NAMED_SOURCES = (PC, "dbd", "other", "discord", "mic")
 EVERY_SOURCE = (PC, *SOURCES)                              # the switches there are, in their order
 TRACK_TITLE = "Fog Scout: "                                # … and what a track is called in the file itself, before its name
 FARMING_DIR = FARMING_SUB         # 1.5.3 (user's wish): recordings of farming rounds go into this subfolder
@@ -359,6 +359,7 @@ OWN_CAUSES = {                 # FSC-0099: what keeps Fog Scout's own recording 
     "no mic": N_("Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei."),
     "no pc": N_("Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her."),
     "no dbd": N_("Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf."),
+    "no other": N_("Der Hintergrund fehlt in der Aufnahme: Windows gibt ihn nicht her, oder zwei Discord-Programme sind offen."),
 }
 OWN_CAUSES.update(dict.fromkeys(("card", "recording", "internal", "crashed", "killed"), N_("Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.")))
 WINDOW_WAIT_S = 30.0           # DBD runs and its window cannot be recorded yet: so long nothing is said (Recorder._setup_own)
@@ -913,11 +914,12 @@ def clip_choice(settings) -> tuple:
     return (*(s for s in SOURCES if s in chosen), *((PC,) if settings.get("rec_own_clip_pc") is True else ()))
 
 
-def chosen_for(chosen, own: bool) -> tuple:
-    """FSC-0099 (pure): ``chosen`` (clip_choice) for a recording made by OBS in words of SOURCES, or for one without it (``own``) in those
-    of NAMED_SOURCES: there the PC's sound – the game and the background in one – has a switch of its own, the background's does
-    not count."""
-    return tuple(s for s in (NAMED_SOURCES if own else SOURCES) if s in chosen)
+def chosen_for(chosen, mask=0) -> tuple:
+    """FSC-0099 (pure): ``chosen`` (clip_choice) for a recording made by OBS in words of SOURCES, or for one without it (``mask`` is Named)
+    in those of NAMED_SOURCES: there the PC's sound – the game and the background in one – has a switch of its own, and the
+    background's counts only where that has a track of its own (FSC-0142)."""
+    own = isinstance(mask, Named)
+    return tuple(s for s in (NAMED_SOURCES if own else SOURCES) if s in chosen and (s != "other" or not own or s in mask))
 
 
 def with_pc(mix):
@@ -1087,6 +1089,8 @@ def not_there(n_tracks: int, mix, wished=(), mask: int = 0) -> list:
     if mix is None or not srcs:
         return []
     on = [s for s in sources_of(mask) if float(mix.get(s, 0) or 0) > 0]
+    if isinstance(mask, Named):                            # FSC-0142: recorded only by those who want it, no one lacks it
+        on = [s for s in on if s != "other"]
     if isinstance(mask, Named):                            # FSC-0141: with the PC's sound the game's is there, and the other way round
         game = {PC, "dbd"} if not srcs.keys().isdisjoint((PC, "dbd")) else ()
         return [s for s in on if s not in srcs and s not in game]
@@ -1407,6 +1411,7 @@ class Config:
     scene_match: str = ""
     own_pc: bool = True              # FSC-0099: what Fog Scout's own recording hears
     own_dbd: bool = False            # FSC-0141: the game alone, instead of the PC
+    own_other: bool = False          # FSC-0142: … and the rest of the PC's sound beside it
     own_discord: bool = False
     own_mic: bool = False
     own_mic_id: str = ""             # which microphone (ownproc.microphones), "" = Windows' default
@@ -6202,7 +6207,7 @@ class Recorder(threading.Thread):
             # themselves behind it; ``mix`` (FSC-0021): that is certain – the file has the tracks OBS writes, and they
             # are known for as long as the buffer reaches back (a single track only when no source is left out), or no
             # source is chosen and the clip has no sound. FSC-0076: what is not that certain cannot leave a source out (told_apart)
-            wanted = chosen_for(self.cfg.clip_sources, isinstance(mask, Named))
+            wanted = chosen_for(self.cfg.clip_sources, mask)
             n = audio_tracks(src, ffmpeg, run, unread=-1)
             known = mask if isinstance(mask, Named) or tracks_known(n, mask) and self._reaches(src, self._sure_for(saved), run) else 0
             maps, codec = clip_sound_args(n, wanted, mask if set(SOURCES) <= set(wanted) else known)

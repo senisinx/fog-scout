@@ -23,7 +23,7 @@ import test_ytupload
 
 obs, app, qapp = test_sound_sources.obs, test_sound_sources.app, test_sound_sources.qapp
 fake, small = test_ytupload.fake, test_upload_queue.small
-TONE = {"pc": 500, "dbd": 700, "discord": 900, "mic": 1500}
+TONE = {"pc": 500, "dbd": 700, "other": 1200, "discord": 900, "mic": 1500}
 NAMES = ("pc", "discord", "mic")
 SETS = [c for names in (NAMES, ("dbd", "discord", "mic")) for n in (1, 2, 3) for c in itertools.combinations(names, n)]
 CHOICES = [c for n in range(5) for c in itertools.combinations(obsrec.SOURCES, n)]
@@ -36,7 +36,7 @@ def _ids(v):
 
 def _meant(names, chosen):
     """What may be heard of a recording with the tracks ``names``, said without the code under test."""
-    ok = {"dbd": "dbd" in chosen, "discord": "discord" in chosen, "mic": "mic" in chosen, "pc": "dbd" in chosen and "other" in chosen}
+    ok = {"dbd": "dbd" in chosen, "other": "other" in chosen, "discord": "discord" in chosen, "mic": "mic" in chosen, "pc": "dbd" in chosen and "other" in chosen}
     return [s for s in names if ok[s]]
 
 
@@ -112,7 +112,7 @@ def _saved(qapp, app, win, asked=False):
 # ---- what the names say
 @pytest.mark.parametrize("value, want", [
     (["pc", "discord", "mic"], NAMES), (["mic"], ("mic",)), (["mix", "pc", "mic"], ("mix", "pc", "mic")), ([], ()), (None, ()), ("pc", ()), (7, ()),
-    (["pc", "pc"], ()), (["pc", "mix"], ()), (["dbd", "mic"], ("dbd", "mic")), (["other"], ()), (["pc", 3], ()), ([["pc"]], ()), ({"pc": 1}, ())])
+    (["pc", "pc"], ()), (["pc", "mix"], ()), (["dbd", "mic"], ("dbd", "mic")), (["dbd", "other"], ("dbd", "other")), (["else"], ()), (["pc", 3], ()), ([["pc"]], ()), ({"pc": 1}, ())])
 def test_only_a_list_of_known_names_says_something(value, want):
     got = obsrec.named(value)
     assert isinstance(got, Named) and got == want and got                         # also an empty one: it is no recording of OBS
@@ -172,10 +172,10 @@ def test_the_pcs_switch_says_nothing_of_a_round_with_the_games_sound(names, chos
 
 
 # ---- the instant clip
-def _f8(obs, app, monkeypatch, src, says, wanted, ffmpeg=True):
+def _f8(obs, app, monkeypatch, src, says, wanted, ffmpeg=True, ticks=_ticks):
     """An instant clip of the buffer ``src`` by the real ffmpeg: (event, the clips of the index)."""
     obs.record_dir = app.folder
-    r, posted = _set_up(obs, app.folder, clip_sources=_ticks(wanted))
+    r, posted = _set_up(obs, app.folder, clip_sources=ticks(wanted))
     monkeypatch.setattr(r, "_written_tracks", lambda c: says)
     real = r._save_replay
 
@@ -740,13 +740,23 @@ def test_an_instant_clip_is_cut_by_the_tracks_of_the_buffer_not_those_recorded_n
     assert _tones(d["path"]) == ["mic"] and c.own == ["mic"] and c.mix
 
 
+@needs_ffmpeg
+@pytest.mark.parametrize("chosen, tones", [(("dbd", "other"), ["dbd", "other"]), (("dbd",), ["dbd"]), (("other", "mic"), ["other"])])
+def test_the_background_is_in_a_clip_when_it_was_chosen_for_clips(obs, app, monkeypatch, made, chosen, tones):
+    """FSC-0142: a track of its own beside the game's, and never in there otherwise."""
+    tracks = Named(("dbd", "other"))
+    monkeypatch.setattr(obsrec.ObsSource, "saved_tracks", lambda self, c: tracks)
+    _d, [c] = _f8(obs, app, monkeypatch, made(tuple(tracks)), tracks, chosen, ticks=tuple)
+    assert [t for t in c.own if t != "mix"] == tones and c.mix
+
+
 def test_obs_does_not_name_the_tracks_of_its_buffer():
     assert obsrec.ObsSource(None).saved_tracks(None) is None
 
 
 @pytest.mark.parametrize("names, mix, missing", [
     (("pc", "mic"), {"dbd": 1.0, "mic": 1.0}, []), (("dbd", "mic"), {"pc": 1.0, "mic": 1.0}, []), (("dbd",), {"dbd": 1.0, "mic": 1.0}, ["mic"]),
-    (("mic",), {"dbd": 1.0, "mic": 1.0}, ["dbd"])])
+    (("mic",), {"dbd": 1.0, "mic": 1.0}, ["dbd"]), (("dbd",), {"dbd": 1.0, "other": 1.0}, []), (("pc",), {"other": 1.0}, [])])
 def test_the_game_is_not_missing_where_the_sound_of_the_pc_is(names, mix, missing):
     """FSC-0141: recordings of both kinds, and of OBS, in one montage."""
     assert obsrec.not_there(len(names), mix, (), Named(names)) == missing

@@ -7546,14 +7546,18 @@ T = {
         '녹화에는 Discord, 마이크, PC 소리를 통해 다른 사람의 목소리도 들릴 수 있습니다. 미리 알려 주고, 통화에 참여한 모두가 동의할 때만 녹화하세요. 많은 지역에서 이는 의무입니다. 즉석 클립(F8)과 YouTube 업로드도 마찬가지입니다.',
     'Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         'Discord를 다시 빼려면: Discord는 별도 트랙에 들어 있습니다. 클립 편집기에서 Discord를 끄고 다시 저장하세요 – 새 파일에는 Discord가 없습니다. 녹화와 즉석 클립 자체에는 소리가 남습니다. YouTube로 보낼 소리는 설정 → 연결 → YouTube에서 정합니다.',
-    'Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
-        'PC 소리에는 음악과 다른 프로그램의 목소리가 들어 있을 수 있습니다. 음악의 권리는 다른 사람에게 있을 수 있습니다.',
+    'Im PC-Ton und im Hintergrund können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
+        'PC 소리와 배경에는 음악과 다른 프로그램의 목소리가 들어 있을 수 있습니다. 음악의 권리는 다른 사람에게 있을 수 있습니다.',
     'Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         '즉석 클립에 들어가는 마이크 소리입니다. 통화에 참여한 모든 사람이 녹화에 동의해야 합니다.',
     'F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8은 마지막 몇 초를 MP4로 ‘Clips’ 폴더에 저장합니다 – 화면은 다시 인코딩하지 않아 몇 초면 됩니다. 트랙 1은 아래에서 고른 소리 믹스이고(어디서나 재생됨), 그 뒤에 선택한 소스가 클립 편집기용으로 하나씩 들어 있습니다. 이를 위해 DBD가 실행되는 동안 Fog Scout가 녹화 폴더에 계속 기록하고 필요 없는 부분은 스스로 삭제합니다. F8은 라운드 녹화에 표시도 계속 남깁니다.',
     'PC-Ton':
         'PC 소리',
+    'Alles andere, was dein PC abspielt, auf einer eigenen Tonspur, ohne DBD und die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'DBD와 Discord 앱을 제외하고 PC가 재생하는 나머지 모든 소리를 별도의 오디오 트랙에 담습니다. 음악, 브라우저, 다른 음성 프로그램도 포함됩니다.',
+    'Der Hintergrund fehlt in der Aufnahme: Windows gibt ihn nicht her, oder zwei Discord-Programme sind offen.':
+        '녹화에 배경 소리가 없습니다: Windows가 제공하지 않거나 Discord 프로그램이 두 개 열려 있습니다.',
     'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
         '녹화에 DBD 소리가 없습니다: Windows가 제공하지 않습니다. Fog Scout는 대신 다른 소리를 녹음하지 않습니다.',
     'Nur der Ton von Dead by Daylight.':

@@ -54,6 +54,8 @@ SOURCE_TIPS = {"dbd": N_("Nur der Ton von Dead by Daylight – OBS-Spur 2."),
 # FSC-0099: … of a recording made without OBS
 OWN_TIPS = {"pc": N_("Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme."),
             "dbd": N_("Nur der Ton von Dead by Daylight."),
+            "other": N_("Alles andere, was dein PC abspielt, auf einer eigenen Tonspur, ohne DBD und die Discord-App. Auch Musik, Browser und andere "
+                        "Sprachprogramme."),
             "discord": N_("Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton."),
             "mic": N_("Dein Mikrofon. Aus = der Clip hat keinen Ton vom Mikrofon.")}
 # FSC-0092: why a slider is locked, and what a playback without its sound says

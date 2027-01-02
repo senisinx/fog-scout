@@ -7546,14 +7546,18 @@ T = {
         '録画には、Discord、マイク、PC の音声を通じて他の人の声が入ることがあります。事前に伝えて、通話の参加者全員が同意しているときだけ録画してください。多くの地域では同意が必須です。インスタントクリップ（F8）と YouTube へのアップロードも同じです。',
     'Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         'Discord を後から外すには：Discord は専用のトラックに入っています。クリップエディターで Discord をオフにして保存し直します – 新しいファイルには Discord が入りません。録画とインスタントクリップ自体には音声が残ります。YouTube に送る音声は「設定 → 接続 → YouTube」で決めます。',
-    'Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
-        'PC の音声には音楽やほかのアプリの声が含まれることがあります。音楽の権利は他の人にある場合があります。',
+    'Im PC-Ton und im Hintergrund können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
+        'PC の音声とバックグラウンドには音楽やほかのアプリの声が含まれることがあります。音楽の権利は他の人にある場合があります。',
     'Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'インスタントクリップに入るマイクの音声。通話の参加者全員が録画に同意している必要があります。',
     'F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         'F8 は直前の数秒を MP4 として「Clips」フォルダーに保存します – 映像は再エンコードせず、数秒で終わります。トラック 1 は下で選んだ音声ミックス（どのプレーヤーでも再生可）、その後ろに選んだソースが個別に入り、クリップエディターで使えます。そのため DBD の実行中は Fog Scout が録画フォルダーに書き込み続け、不要な分は自動で削除します。ラウンド録画のマークもこれまでどおり F8 で付きます。',
     'PC-Ton':
         'PC の音声',
+    'Alles andere, was dein PC abspielt, auf einer eigenen Tonspur, ohne DBD und die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        'DBD と Discord アプリを除いて、PC が再生するほかのすべての音を専用の音声トラックに録音します。音楽、ブラウザ、ほかの通話プログラムも含みます。',
+    'Der Hintergrund fehlt in der Aufnahme: Windows gibt ihn nicht her, oder zwei Discord-Programme sind offen.':
+        '録画にバックグラウンドの音が入っていません：Windows から取得できないか、Discord が 2 つ開いています。',
     'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
         '録画に DBD の音が入っていません：Windows から取得できません。Fog Scout が代わりに別の音を録音することはありません。',
     'Nur der Ton von Dead by Daylight.':

@@ -2319,7 +2319,7 @@ class Uploader(threading.Thread):
                 self._drop_copy(job)
                 self._queue_changed()
             return False
-        chosen = obsrec.chosen_for(self.sources, isinstance(job.tracks, obsrec.Named))
+        chosen = obsrec.chosen_for(self.sources, job.tracks)
         mix = EVERY if not self.one_sound else "" if job.kind == "clip" else ",".join(sorted(chosen))
         cover = "" if want is None else want.key
         if want is not None and job.copy in ("", PLAIN) and (job.copy or job.session):

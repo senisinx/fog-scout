@@ -214,7 +214,7 @@ REC = (
                  sub=(_part(None, ("hint", "st.more.rec_tracks_hint")),)))),
        _i(N_("Bild"), "", live=("st.more.rec_own_picture",), only=OWN),
        _i(N_("Ton"), "", live=("st.more.rec_own_hint",), only=OWN, open=True, sub=(
-           _part(N_("Aufnehmen"), ("chips", (("st.more.rec_own_dbd", None), ("st.more.rec_own_pc", None),
+           _part(N_("Aufnehmen"), ("chips", (("st.more.rec_own_dbd", None), ("st.more.rec_own_other", None), ("st.more.rec_own_pc", None),
                                             ("st.more.rec_own_discord", None), ("st.more.rec_own_mic", None))),
                  ("note", N_("Alle im Gespräch müssen mit der Aufnahme einverstanden sein."))),
            _i(N_("Welches Mikrofon"), N_("Ein Wechsel gilt sofort, auch mitten in der Aufnahme."), ("combo", "st.more.rec_own_device"))))),

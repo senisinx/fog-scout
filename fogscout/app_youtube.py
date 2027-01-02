@@ -154,7 +154,7 @@ class YouTubeUpload:
             _("Alle im Gespräch müssen mit der Aufnahme einverstanden sein – hochgeladen wird die Datei mit all "
               "ihren Tonspuren, auch Discord und Mikrofon."))
         if obsrec.own_wanted(self.settings):                 # FSC-0099: RECHT-001
-            text += " " + _("Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.")
+            text += " " + _("Im PC-Ton und im Hintergrund können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.")
         self.yt_voices_var.set(text)
 
     def _youtube_setting(self, save=True):

@@ -681,6 +681,9 @@ class SettingsTab:
             return b
         self._reg("st.more.rec_own_dbd", own_box("dbd", _("DBD"), lambda: _(
             "Nur der Ton von Dead by Daylight, ohne Musik, Browser und andere Programme. Ersetzt „PC-Ton“."))).pack(anchor="w")
+        self._reg("st.more.rec_own_other", own_box("other", _("Hintergrund"), lambda: _(      # FSC-0142: there only beside "DBD"
+            "Alles andere, was dein PC abspielt, auf einer eigenen Tonspur, ohne DBD und die Discord-App. Auch Musik, Browser und andere "
+            "Sprachprogramme."))).pack(anchor="w")
         self._reg("st.more.rec_own_pc", own_box("pc", _("PC-Ton"), lambda: _(
             "Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme."))).pack(anchor="w")
         self._reg("st.more.rec_own_discord", own_box("discord", _("Discord"), lambda: _(
@@ -1548,7 +1551,7 @@ class SettingsTab:
                     self.qt.message.activateWindow()          # (as in _rec_source_own)
                 return
             self.rec_own_vars[key].set(True)
-        for other in {"dbd": ("pc",), "pc": ("dbd",)}.get(key, ()) if on else ():
+        for other in {("dbd", True): ("pc",), ("pc", True): ("dbd", "other"), ("dbd", False): ("other",)}.get((key, on), ()):
             self.rec_own_vars[other].set(False)
             self.settings.set("rec_own_" + other, False)
         self.settings.set("rec_own_" + key, on)
@@ -1620,8 +1623,9 @@ class SettingsTab:
         own, reg = obsrec.own_wanted(self.settings), self._qt_reg
         game = self.rec_own_vars["dbd"].get()             # FSC-0141: then clips have that, not the PC's
         for key, shown in (("st.rec.with_obs", not own), ("st.rec.with_own", own), ("st.more.rec_own_clip_pc", own and not game),
-                           ("st.more.rec_clip_dbd", not own or game), ("st.more.rec_clip_other", not own)):
-            if bool(reg[key].winfo_manager()) != shown:
+                           ("st.more.rec_clip_dbd", not own or game),
+                           ("st.more.rec_clip_other", not own or game and self.rec_own_vars["other"].get()), ("st.more.rec_own_other", game)):
+            if bool(reg[key].winfo_manager()) != bool(shown):
                 reg[key].pack(side="left") if shown else reg[key].pack_forget()
         reg["st.more.rec_pre"].configure(text=_("Sekunden vor der Runde mitspeichern") if own else _("Vorlauf aus dem OBS-Wiederholungspuffer sichern"))
         reg["st.more.rec_text"].configure(text=_(
@@ -1852,7 +1856,7 @@ class SettingsTab:
             for key in ("dbd", "discord", "desktop", "mic"):
                 self.settings.set("rec_audio_" + key, bool(getattr(cfg, "audio_" + key)))
             self.settings.set("rec_tracks", cfg.tracks)
-            self.settings.set("rec_clip_sources", list(obsrec.chosen_for(cfg.clip_sources, False)))
+            self.settings.set("rec_clip_sources", list(obsrec.chosen_for(cfg.clip_sources)))
             self._save_soon()
         self._rec_use()
         self.recorder.configure(cfg)
