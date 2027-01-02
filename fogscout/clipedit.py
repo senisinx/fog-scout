@@ -342,7 +342,9 @@ def frame_at(path: str, t: float, height: int = PREVIEW_H, info: Info | None = N
         return None
     w, h = scaled(info, height)
     ow, oh = size or (w, h)
-    quick = ["-noaccurate_seek", "-skip_frame", "nokey"] if keyframe else []
+    # one thread: a single key frame is all there is to decode, and ffmpeg took room for every core's – with 12 at once for the
+    # strip (measured 2560x1440, 24 threads: 110 -> 63 MB each, and the strip 334 -> 299 ms; the same pictures)
+    quick = ["-noaccurate_seek", "-skip_frame", "nokey", "-threads", "1"] if keyframe else []
     out = ["-an", "-fps_mode", "passthrough"] if keyframe else []
     at = f"{max(0.0, t):.3f}" if keyframe or held else f"{picture_seek(t, info.fps):.6f}"
     args = [ffmpeg, "-hide_banner", "-loglevel", "error", *quick, "-ss", at, *media_input(path),
