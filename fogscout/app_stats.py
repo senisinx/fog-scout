@@ -3460,7 +3460,14 @@ class StatsTab:
     def _official_behind(self) -> int:
         """1.57.130: rounds since the newest stored match (official.open_rounds) – 0 when never set up."""
         j = self._joined()
-        return official.open_rounds(j.rounds, j.matches) if getattr(j, "matches", None) else 0
+        if not getattr(j, "matches", None):
+            return 0
+        # FSC-0140: counted once per join – the settings page asks 4×/s (3000 rounds and matches: 0.57 ms each time),
+        # and a join is never changed, only replaced (_joined)
+        seen = self.__dict__.get("_behind_seen")
+        if seen is None or seen[0] is not j:
+            seen = self._behind_seen = (j, official.open_rounds(j.rounds, j.matches))
+        return seen[1]
 
     def _official_behind_text(self) -> str:
         """1.57.130: the sentence added to the statistics' empty states while rounds wait for the stats page."""
