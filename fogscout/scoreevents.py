@@ -381,12 +381,20 @@ def ring_progress(part, row):
     ring = np.maximum(red, ((hi - lo < 40) & (hi > 55)).astype(np.float32))      # the grey of the empty part
     best = (-1.0, 0.0, 0.0, 1.0)
     step = 2 if k > 3 else 1
+    offs = np.arange(-k, k + 1, step)
     for sc in RING_SCALES:
-        for dy in range(-k, k + 1, step):
-            for dx in range(-k, k + 1, step):
-                v, ok = _at(ring, *_ring_points(ox + dx, oy + dy, h, sc))
-                if ok.mean() >= 0.95 and v.mean() > best[0]:
-                    best = (float(v.mean()), ox + dx, oy + dy, sc)
+        # FSC-0140: every middle of one scale at once – the same sums in the same order as one middle at a time
+        # (up to 377 calls of ``_at`` a row were a tenth of a look at score events); the first best one wins
+        xc, ys, xs, yc = _ring_shape(h, sc)
+        xi = np.round((ox + offs)[:, None] + xc - ys).astype(int)            # per dx: the ring's 360 columns
+        yi = np.round((oy + offs)[:, None] + xs + yc).astype(int)            # per dy: its 360 rows
+        ok = (((yi >= 0) & (yi < ring.shape[0]))[:, None, :] & ((xi >= 0) & (xi < ring.shape[1]))[None, :, :])
+        v = ring[np.clip(yi, 0, ring.shape[0] - 1)[:, None, :], np.clip(xi, 0, ring.shape[1] - 1)[None, :, :]]
+        fits = np.where(ok, v, np.float32(0)).mean(axis=2)
+        fits[ok.mean(axis=2) < 0.95] = -1.0
+        i = int(fits.argmax())
+        if fits.flat[i] > best[0]:
+            best = (float(fits.flat[i]), ox + int(offs[i % len(offs)]), oy + int(offs[i // len(offs)]), sc)
     fit, cx, cy, sc = best
     if step > 1 and fit >= 0:                                    # refine the coarse middle by one pixel
         for dy in (-1, 0, 1):

@@ -301,3 +301,97 @@ def test_the_recording_tools_cut_a_yuv420_video_straight(tmp_path):
     assert part.shape[:2] == (h, w)
     cols = [int(np.argmax(part[r, :, :].min(axis=1) > 200)) for r in (5, h // 2, h - 5)]
     assert max(cols) - min(cols) <= 1, cols                             # straight: was 600+ px apart
+
+
+# --- FSC-0140: the same readings with less work -------------------------------------------------------------------
+
+def _ring_one_at_a_time(part, row):
+    """``ring_progress`` as it was before FSC-0140: every middle of the ring tried on its own."""
+    from fogscout import scoreevents as se
+    x0, y0, x1, y1 = row.word
+    h = y1 - y0
+    k = max(1, int(se.RING_SEARCH * h))
+    pad = int(se.RING_AXES[1] * h * 0.6) + k + 2
+    cx0, cy0 = x1 + se.RING_MIDDLE[0] * h, y0 + se.RING_MIDDLE[1] * h
+    bx, by = int(cx0) - pad, int(cy0) - pad
+    sub = part[max(0, by):by + 2 * pad, max(0, bx):bx + 2 * pad].astype(np.int16)
+    if sub.size == 0:
+        return None
+    ox, oy = cx0 - max(0, bx), cy0 - max(0, by)
+    b, g, r = sub[:, :, 0], sub[:, :, 1], sub[:, :, 2]
+    red = ((r > 120) & (r - np.maximum(g, b) > 60)).astype(np.float32)
+    hi, lo = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    ring = np.maximum(red, ((hi - lo < 40) & (hi > 55)).astype(np.float32))
+    best = (-1.0, 0.0, 0.0, 1.0)
+    step = 2 if k > 3 else 1
+    for sc in se.RING_SCALES:
+        for dy in range(-k, k + 1, step):
+            for dx in range(-k, k + 1, step):
+                v, ok = se._at(ring, *se._ring_points(ox + dx, oy + dy, h, sc))
+                if ok.mean() >= 0.95 and v.mean() > best[0]:
+                    best = (float(v.mean()), ox + dx, oy + dy, sc)
+    fit, cx, cy, sc = best
+    if step > 1 and fit >= 0:
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                v, ok = se._at(ring, *se._ring_points(cx + dx, cy + dy, h, sc))
+                if ok.mean() >= 0.95 and v.mean() > fit:
+                    fit, best = float(v.mean()), (float(v.mean()), cx + dx, cy + dy, sc)
+        fit, cx, cy, sc = best
+    if fit < se.RING_MIN_FIT:
+        return None
+    prof = np.zeros(360, np.float32)
+    for f in (0.95, 0.975, 1.0, 1.025, 1.05):
+        prof = np.maximum(prof, se._at(red, *se._ring_points(cx, cy, h, sc * f))[0])
+    on = np.roll(prof > 0.5, -(se.RING_START - 6))
+    if not on[:20].any():
+        return 0.0
+    end, gap = 0, 0
+    for i in range(360):
+        if on[i]:
+            end, gap = i, 0
+        else:
+            gap += 1
+            if gap > se.RING_BRIDGE and i > 12:
+                break
+    else:
+        return 1.0
+    return max(0.0, min(1.0, (end - 6 + 1) / 360))
+
+
+def _score_pictures():
+    folder = os.path.join(os.path.dirname(__file__), "data", "score")
+    return [cv2.imread(os.path.join(folder, n)) for n in sorted(os.listdir(folder))]
+
+
+def test_the_ring_found_with_all_middles_at_once_is_the_one_found_one_at_a_time():
+    """FSC-0140: the search for the ring's middle works on every middle of a scale at once – the reading must be
+    the same number, not a near one: on drawn rings of several sizes, rows near the edge, noise and real rows."""
+    from fogscout import scoreevents
+    cases = []
+    for h in (9, 21, 30, 44):                      # 9: every pixel is tried, above that every second one
+        for share in (0.0, 0.05, 0.4, 0.73, 1.0):
+            cases.append(_ring_picture(share, h=h))
+    part, row = _ring_picture(0.4)
+    for dx, dy in ((3, 0), (-2, 5), (7, -7), (40, 0)):          # the ring is not where the row says
+        x0, y0, x1, y1 = row.word
+        cases.append((part, scoreevents.Row(word=(x0 + dx, y0 + dy, x1 + dx, y1 + dy))))
+    for word in ((900, 5, 960, 26), (5, 600, 60, 621), (930, 610, 970, 631), (0, 0, 40, 21)):    # cut off
+        cases.append((part, scoreevents.Row(word=word)))
+    rng = np.random.default_rng(140)
+    for _ in range(6):
+        noise = rng.integers(0, 256, (634, 973, 3), dtype=np.uint8)
+        noisy = np.where(part.any(axis=2, keepdims=True), part, noise // 3).astype(np.uint8)
+        cases += [(noise, row), (noisy, row)]
+    real = 0
+    for pic in _score_pictures():
+        for r in scoreevents.find_rows(pic):
+            cases.append((pic, r))
+            real += 1
+    assert real >= 6
+    found = 0
+    for pic, r in cases:
+        want = _ring_one_at_a_time(pic, r)
+        assert scoreevents.ring_progress(pic, r) == want
+        found += want is not None
+    assert found >= 25                              # … and not only "no ring" on both sides
