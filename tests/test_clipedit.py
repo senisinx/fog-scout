@@ -1907,6 +1907,15 @@ def test_the_chosen_sound_of_a_clip():
     assert obsrec.chosen_sound(3, ("dbd",), obsrec.Named())[0][0] == ["-map", "0:v", "-an"]       # not known: nothing of it
 
 
+def test_a_key_frame_is_read_with_one_thread():
+    """The strip reads 12 at once: each took room for the pictures of every core. An exact picture is decoded up to: as ffmpeg chooses."""
+    asked, info = [], clipedit.Info(60.0, 2560, 1440, 60.0, 1)
+    for keyframe in (True, False):
+        clipedit.frame_at("a.mkv", 7.5, 54, info, "ffmpeg", keyframe=keyframe, run=asked.append)
+    at = asked[0].index("-threads")
+    assert asked[0][at + 1] == "1" and at < asked[0].index("-i") and "-threads" not in asked[1]      # before -i: the decoder's
+
+
 # ---- CR-005 (code review): the export queue and the playback threads
 def test_a_name_reserved_by_a_queued_export_is_not_given_twice(tmp_path):
     first = clipedit.unique_path(str(tmp_path), "clip", ".mp4")
