@@ -843,6 +843,8 @@ class QtShell:
             self._setup_waits(visible)
         if not (visible or force):
             return
+        if force:
+            q.touched = time.monotonic()             # FSC-0140: asked for by name – every state is shown, changed or not
         self._scope_window()
         st = self._user_state()                       # 1.24: the state at the foot of the navigation, every page
         if time.monotonic() < self._gone_note[0]:

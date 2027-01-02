@@ -962,6 +962,33 @@ def test_open_rounds_counts_only_rounds_after_the_newest_match():
     assert o.open_rounds(rounds, []) == 0                               # never set up: nothing to remind of
 
 
+def test_the_open_rounds_of_a_join_are_counted_once_and_again_for_the_next_join(monkeypatch):
+    """FSC-0140: the settings page asks four times a second; a join is replaced, never changed (_joined)."""
+    from fogscout.app_stats import StatsTab
+    ms = [match(T0, "Coal Tower")]
+    first = SimpleNamespace(rounds=[rnd(T0 + 40, "coal"), rnd(T0 + 9000, "coal")], matches=ms)
+    second = SimpleNamespace(rounds=first.rounds + [rnd(T0 + 9900, "coal")], matches=ms)
+    same = SimpleNamespace(rounds=list(second.rounds), matches=list(ms))        # equal, but another join
+    counted = []
+    real = o.open_rounds
+    monkeypatch.setattr(o, "open_rounds", lambda rounds, matches: counted.append(len(rounds)) or real(rounds, matches))
+    app = SimpleNamespace(joined=first)
+    app._joined = lambda: app.joined
+    behind = lambda: StatsTab._official_behind(app)                             # noqa: E731
+    assert [behind(), behind(), behind()] == [1, 1, 1] and counted == [2]
+    app.joined = second
+    assert [behind(), behind()] == [2, 2] and counted == [2, 3]
+    app.joined = same
+    assert behind() == 2 and counted == [2, 3, 3]
+    app.joined = first                                                          # an older one again: its own count
+    assert behind() == 1 and counted == [2, 3, 3, 2]
+    for empty in (SimpleNamespace(rounds=first.rounds, matches=[]), None, SimpleNamespace(rounds=[])):
+        app.joined = empty                                                      # never set up: 0, nothing counted
+        assert behind() == 0 and len(counted) == 4
+    app.joined = first
+    assert behind() == 1
+
+
 def test_open_rounds_thresholds_stay_below_the_page_limit():
     assert o.OPEN_TILE_AT < o.REMIND_AT < o.PAGE_LIMIT
 
