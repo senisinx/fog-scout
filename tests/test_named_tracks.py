@@ -163,6 +163,14 @@ def test_every_choice_for_every_recording(names, chosen):
             obsrec.one_sound("round", n, chosen, mask)
 
 
+@pytest.mark.parametrize("names, chosen, heard", [(("dbd", "mic"), ("pc", "mic"), {1}), (("mix", "dbd", "mic"), ("pc", "mic"), {2}),
+                                                  (("dbd", "mic"), ("pc", "dbd", "mic"), {0, 1}), (("pc", "mic"), ("dbd", "mic"), {1})])
+def test_the_pcs_switch_says_nothing_of_a_round_with_the_games_sound(names, chosen, heard):
+    """It is hidden then and keeps its value: the game's sound went into the upload though it was off."""
+    flt, out = obsrec.one_sound("round", len(names), chosen, Named(names))
+    assert {i for i in range(3) if f"0:a:{i}" in flt + out} == heard
+
+
 # ---- the instant clip
 def _f8(obs, app, monkeypatch, src, says, wanted, ffmpeg=True):
     """An instant clip of the buffer ``src`` by the real ffmpeg: (event, the clips of the index)."""

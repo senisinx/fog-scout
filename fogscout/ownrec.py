@@ -179,6 +179,7 @@ class Process:
     def throw_away(self):
         """It ends now and its files go – beside whatever the recorder's thread is at, that may take minutes (join)."""
         self.unwanted = True
+        self.mute(())                               # counts at once, the stop only when it gets there: it may just be about to begin
         self.tell({"do": "stop"})
 
         def clear():

@@ -545,6 +545,8 @@ def test_the_games_sound_is_off_until_what_it_means_was_read(start):
 def test_the_games_sound_and_the_pcs_take_turns(start):
     app = start(**CHOSEN, rec_own_dbd=True, rec_own_pc=True, rec_own_mic=True)                 # a file somebody wrote by hand
     assert app.recorder._source._chosen() == ("dbd", "mic") and not app.rec_own_vars["pc"].get()
+    _dbd(app, False)
+    assert app.recorder._source._chosen() == ("mic",)                                          # the PC's does not come back unseen
     app.rec_own_vars["pc"].set(True)
     app._rec_own_changed("pc")
     assert app._qt_question is None and app.settings["rec_own_dbd"] is False and app.recorder._source._chosen() == ("pc", "mic")

@@ -251,7 +251,7 @@ def discord_pid() -> list:
     return found
 
 
-GAME_CLASS, GAME_TITLE = "UnrealWindow", "deadbydaylight"      # as capture.is_game_window
+GAME_CLASS, GAME_TITLE = "UnrealWindow", "deadbydaylight"      # the whole title but for its spaces (capture.is_game_window takes more)
 
 
 def game_pid(window: int) -> int:
@@ -265,7 +265,7 @@ def game_pid(window: int) -> int:
         return 0
     text, pid = ctypes.create_unicode_buffer(512), c_uint32()
     _window_text(found, text, len(text))
-    if GAME_TITLE in text.value.lower().replace(" ", ""):
+    if GAME_TITLE == "".join(text.value.lower().split()):
         _window_process(found, byref(pid))
     return pid.value
 
@@ -891,7 +891,7 @@ class Track(threading.Thread):
         out, event = SoundFile(self._path), _make_event(None, 0, 0, None)
         source, current, told = None, (), None                         # (): nothing asked for yet
         opened = again = 0.0
-        pause = RETRY_S
+        pause, doubt = RETRY_S, False                                  # ``doubt``: it opens, but nothing can be read from it
         while not self._clock.ended.is_set():
             self.moved = time.perf_counter()
             wanted = self.wanted()
@@ -908,6 +908,8 @@ class Track(threading.Thread):
                     except com.ComError as e:
                         code = str(e)
                         again, pause = time.perf_counter() + pause, min(2 * pause, RETRY_MOST_S)
+                if on and doubt:
+                    on, code = False, "read"
                 if (on, code) != told:                                 # not every second anew
                     told = on, code
                     say("sound", track=self.track, on=on, code=code)
@@ -923,9 +925,13 @@ class Track(threading.Thread):
             if source and not self._listen(source, out):
                 source.close()
                 source, now = None, time.perf_counter()
-                if now - opened > RETRY_MOST_S:
+                doubt = now - opened <= RETRY_MOST_S
+                if not doubt:
                     pause = RETRY_S
                 again, pause = now + pause, min(2 * pause, RETRY_MOST_S)
+            elif source and doubt and time.perf_counter() - opened > RETRY_MOST_S:
+                doubt, told = False, (True, "")
+                say("sound", track=self.track, on=True, code="")
             if self._clock.paused:                                     # asked before ``begin``, as in _listen
                 continue
             late = round((time.perf_counter() - SOUND_LATE_S - self._clock.begin) * SOUND_RATE) - out.written

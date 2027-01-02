@@ -674,8 +674,6 @@ class SettingsTab:
             wraplength=420, style="Dim.TLabel")).pack(anchor="w")
         # FSC-0099: Fog Scout's own recording has switches of its own – those for OBS say nothing of it, and it takes nothing from them
         self.rec_own_vars = {key: ui.BooleanVar(value=self.settings.get("rec_own_" + key, key == "pc") is True) for key in obsrec.NAMED_SOURCES}
-        if self.rec_own_vars["dbd"].get():                # FSC-0141: one or the other (ownproc.chosen)
-            self.rec_own_vars["pc"].set(False)
 
         def own_box(key, text, tip):
             b = ui.Checkbutton(rc, text=text, variable=self.rec_own_vars[key], command=lambda: self._rec_own_changed(key))
@@ -1544,7 +1542,7 @@ class SettingsTab:
         on = bool(self.rec_own_vars[key].get())
         if key == "dbd" and on:
             self.rec_own_vars[key].set(False)
-            if not self._ask(_("Nur der Ton von DBD"), GAME_SOUND_NOTE(self.recorder.held), lambda: self._rec_game_sound(),
+            if not self._ask(_("Nur der Ton von DBD"), GAME_SOUND_NOTE(self.recorder.held), lambda: self._rec_own_game(),
                              ok_text=_("Verstanden, einschalten"), unasked=True):
                 if self.qt is not None and self.qt.message.isVisible():
                     self.qt.message.activateWindow()          # (as in _rec_source_own)
@@ -1558,7 +1556,7 @@ class SettingsTab:
         if key in VOICE_SOURCES and self.rec_own_vars[key].get():
             self._voices_tell()
 
-    def _rec_game_sound(self):
+    def _rec_own_game(self):
         """The yes to GAME_SOUND_NOTE."""
         self.rec_own_vars["dbd"].set(True)
         self._rec_own_changed("dbd")

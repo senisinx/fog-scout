@@ -758,6 +758,8 @@ def _load(raw, fixed: list | None = None) -> dict:
         data["rec_audio_discord"] = True             # who had it on by default (a file without the key) keeps it on
     if ver < 15:                                     # FSC-0099: nobody can have chosen what was not there yet: such a key came
         data.update((k, copy.deepcopy(DEFAULTS[k])) for k in OWN_KEYS)        # with a file somebody imported
+    if data.get("rec_own_dbd") is True:              # FSC-0141: one or the other (ownproc.chosen) – as the page shows it, so that
+        data["rec_own_pc"] = False                   # switching the game's sound off never brings the PC's back unseen
     _tour_of_before(data, ver)
     if data.get("color_theme") == "oled":            # 1.62.0: OLED was a theme of its own
         data["color_theme"], data["oled_black"] = "gold", True

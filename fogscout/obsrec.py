@@ -1246,7 +1246,7 @@ def one_sound(kind: str, n_tracks: int, wanted, mask: int = 0, mix: bool = False
     if not tracks_fit(n_tracks, wanted, mask):
         raise SoundUnknown("own" if isinstance(mask, Named) and mask.fits(n_tracks) else "round")
     if isinstance(mask, Named):
-        return None if n_tracks == 1 else audio_graph(n_tracks, dict.fromkeys(own_sources(wanted), 1.0), mask=mask)
+        return None if n_tracks == 1 else audio_graph(n_tracks, dict.fromkeys(own_taken(n_tracks, wanted, mask), 1.0), mask=mask)
     return None if n_tracks == 1 else audio_graph(n_tracks, {s: 1.0 for s in wanted})
 
 

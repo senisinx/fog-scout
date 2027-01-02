@@ -138,8 +138,9 @@ GAME = "DeadByDaylight  "
 def test_only_the_window_being_recorded_is_asked_and_only_when_it_is_the_games(windows):
     there, asked = windows
     there.update({1: (GAME, 11, ownproc.GAME_CLASS), 2: (GAME, 12, "Notepad"), 3: ("Another game", 13, ownproc.GAME_CLASS),
-                  4: (GAME, 14, ownproc.GAME_CLASS), 5: ("Dead by Daylight", 15, ownproc.GAME_CLASS)})
-    assert [ownproc.game_pid(w) for w in (2, 3, 6, 0)] == [0, 0, 0, 0] and asked == []      # another program's, or gone: nothing is asked
+                  4: (GAME, 14, ownproc.GAME_CLASS), 5: ("Dead by Daylight", 15, ownproc.GAME_CLASS),
+                  7: ("Dead by Daylight Companion", 17, ownproc.GAME_CLASS)})
+    assert [ownproc.game_pid(w) for w in (2, 3, 6, 7, 0)] == [0, 0, 0, 0, 0] and asked == []      # another program's, or gone: nothing is asked
     assert ownproc.game_pid(4) == 14 and asked == [4]                                       # not the one beside it
     assert ownproc.game_pid(5) == 15 and ownproc.game_pid(1) == 11 and asked == [4, 5, 1]
 
@@ -330,6 +331,25 @@ def test_a_source_that_lasted_is_tried_again_soon(sound):
     sound.source = source
     sound.run("mic", clock)
     assert len(opened) == 4 and all(b - a < 50 + 2 * ownproc.RETRY_S for a, b in zip(opened, opened[1:]))
+
+
+def test_a_source_that_opens_and_gives_nothing_is_told_until_it_has_lasted(sound):
+    """It was opened anew again and again, each time said to be there, and the track stayed silent unnoticed."""
+    clock, opened = begun(), []
+    sound.at_time = lambda: sound.now > 100 and not clock.ended.is_set() and end(clock, sound.now)
+
+    def packets():
+        if sound.now < 40:
+            raise wincom.ComError("GetNextPacketSize", -2004287484)
+        yield from ()
+
+    def source(_what):
+        opened.append(sound.now)
+        return types.SimpleNamespace(packets=packets, close=lambda: None)
+    sound.source = source
+    sound.run("mic", clock)
+    assert len(opened) > 3
+    assert [(more["on"], more["code"]) for kind, more in sound.said if kind == "sound"] == [(True, ""), (False, "read"), (True, "")]
 
 
 def test_a_source_that_cannot_begin_lets_go_of_what_it_opened(monkeypatch):
@@ -779,6 +799,7 @@ def test_the_games_process_id_goes_to_the_sound_and_nowhere_else():
     tree = next(n for n in tree_of("ownproc.py").body if isinstance(n, ast.FunctionDef) and n.name == "game_pid")
     asked = [n for n in ast.walk(tree) if isinstance(n, ast.If) and "_window_process" in {names_in(x) for x in ast.walk(n)}]
     assert len(asked) == 1 and names_in(asked[0].test.left) == "GAME_TITLE"                    # only behind the look at its title …
+    assert [type(op) for op in asked[0].test.ops] == [ast.Eq]                                  # … the whole of it
     listed = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and names_in(n.func) == "_next_window"]
     assert len(listed) == 1 and names_in(listed[0].args[2]) == "GAME_CLASS"                    # … among the windows of its class
     assert places_of("game_pid") == [("ownproc.py", "_look_who")]
