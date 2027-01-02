@@ -7549,14 +7549,18 @@ T = {
         "Nelle tue registrazioni si possono sentire anche altre persone – tramite Discord, il microfono o l'audio del PC. Avvisale prima e registra solo se tutti nella conversazione sono d'accordo; in molti Paesi è obbligatorio. Vale anche per le clip istantanee (F8) e i caricamenti su YouTube.",
     'Discord wieder entfernen: Discord liegt auf einer eigenen Tonspur. Schalte es im Clip-Editor aus und speichere neu – die neue Datei ist dann ohne Discord. Die Aufnahme und der Sofort-Clip selbst behalten den Ton. Was davon zu YouTube geht, steht unter Einstellungen → Verbindungen → YouTube.':
         "Togliere di nuovo Discord: ha una propria traccia audio. Disattivalo nell'editor di clip e salva di nuovo – il nuovo file è senza Discord. La registrazione e la clip istantanea stesse mantengono l'audio. Che cosa va su YouTube si imposta in Impostazioni → Connessioni → YouTube.",
-    'Im PC-Ton können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
-        "L'audio del PC può contenere musica e voci di altri programmi. Altri possono avere diritti sulla musica.",
+    'Im PC-Ton und im Hintergrund können Musik und Stimmen aus anderen Programmen sein. An Musik können andere Rechte haben.':
+        "L'audio del PC e il sottofondo possono contenere musica e voci di altri programmi. Altri possono avere diritti sulla musica.",
     'Der Ton deines Mikrofons im Sofort-Clip. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         "L'audio del tuo microfono nella clip istantanea. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
     'F8 legt die letzten Sekunden als MP4 in den Ordner „Clips“ – Bild ohne Neukodierung, in Sekunden. Spur 1 ist die unten gewählte Tonmischung (spielt überall), dahinter liegen die gewählten Quellen einzeln für den Clip-Editor. Dafür schreibt Fog Scout laufend in den Aufnahmeordner, solange DBD läuft, und löscht selbst, was nicht gebraucht wird. Die Marke in der Rundenaufnahme setzt F8 weiterhin.':
         "F8 mette gli ultimi secondi come MP4 nella cartella «Clips» – l'immagine non viene ricodificata, bastano pochi secondi. La traccia 1 è il mix audio scelto qui sotto (si sente ovunque), dietro ci sono le fonti scelte una per una per l'editor di clip. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve. F8 continua a mettere il segno nella registrazione del round.",
     'PC-Ton':
         'Audio del PC',
+    'Alles andere, was dein PC abspielt, auf einer eigenen Tonspur, ohne DBD und die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
+        "Tutto il resto che il PC riproduce, su una traccia audio separata, senza DBD e l'app Discord. Anche musica, browser e altri programmi vocali.",
+    'Der Hintergrund fehlt in der Aufnahme: Windows gibt ihn nicht her, oder zwei Discord-Programme sind offen.':
+        'Nella registrazione manca il sottofondo: Windows non lo fornisce, oppure sono aperti due programmi Discord.',
     'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
         "Nella registrazione manca l'audio di DBD: Windows non lo fornisce. Fog Scout non registra altro al suo posto.",
     'Nur der Ton von Dead by Daylight.':

@@ -211,15 +211,15 @@ class Connection:
 class OwnSource:
     """``find()``: the game's window (capture.find_game_window) or None – the only one that is ever recorded. ``discord`` and
     ``microphone``: their tracks, off unless the user wants them; Discord is never in the PC's own track (``pc``). ``game``: its sound alone
-    instead of the PC's (ownproc.chosen). Without any of them only the picture is recorded. ``folder()``: where recordings go, or None – without it the seconds before a recording cannot be kept;
+    instead of the PC's, ``background``: all the rest of it beside that (ownproc.chosen). Without any of them only the picture is recorded. ``folder()``: where recordings go, or None – without it the seconds before a recording cannot be kept;
     ``seconds()``: how many of them. Asked by the recorder's thread; ``stop_beside`` and ``wish`` may come from another one. The words of what goes wrong are kinds
     (obsrec.OWN_CAUSES)."""
     name = "own"
     late = True                                     # a stop while the program ends: only ``stop_beside``, there is no time to join
 
     def __init__(self, find, discord: bool = False, microphone: bool = False, args: list | None = None, folder=None, seconds=None,
-                 pc: bool = True, game: bool = False):
-        self._find, self._tracks, self._args = find, {"pc": pc, "dbd": game, "discord": discord, "mic": microphone}, args
+                 pc: bool = True, game: bool = False, background: bool = False):
+        self._find, self._tracks, self._args = find, {"pc": pc, "dbd": game, "other": background, "discord": discord, "mic": microphone}, args
         self._microphone = ""                       # which one (ownproc.microphones), "" = Windows' default
         self._allowed = True                        # the seconds before may be kept (wish)
         self._folder, self._seconds = folder, seconds or (lambda: BEFORE_S)
@@ -440,7 +440,7 @@ class OwnSource:
         out = []
         for track, (on, code) in list(p.sounds.items()) if p and p.began and not p.over() else ():
             if not on and code != ownproc.MUTED:    # that one is silent because the user wants it so
-                out.append("two discords" if code == ownproc.TWO_DISCORDS else f"no {track}")
+                out.append("two discords" if code == ownproc.TWO_DISCORDS and track == "pc" else f"no {track}")
         return out
 
     # ---- the note beside the parts: what a crash of Fog Scout would leave nobody to know
@@ -724,7 +724,7 @@ def _joined(ffmpeg: str, inputs: list, names: Named, mixed: str, tmp: str, count
 # ------------------------------------------------------------------ what an earlier start left
 LITTLE = 200_000                        # bytes, some seconds of sound: less without a picture is no recording
 SAVED = re.compile(r"\d{4}-\d\d-\d\d \d\d-\d\d-\d\d \(Vorlauf\)(?: \(\d+\))?\.mkv")      # what save_buffer calls its files
-LEFT = re.compile(r"((\d{4}-\d\d-\d\d \d\d-\d\d-\d\d)( \(Vorlauf\))?(?: \(\d+\))?)\.(?:picture|pc|dbd|discord|mic|note)\.part")
+LEFT = re.compile(r"((\d{4}-\d\d-\d\d \d\d-\d\d-\d\d)( \(Vorlauf\))?(?: \(\d+\))?)\.(?:picture|pc|dbd|other|discord|mic|note)\.part")
 
 
 def left(folder: str) -> list:

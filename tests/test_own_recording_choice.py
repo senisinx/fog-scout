@@ -10,7 +10,7 @@ from fogscout import config, obsrec, ownrec
 import test_uimodel
 
 app_root = test_uimodel.app_root
-KEYS = {"rec_source": "obs", "rec_own_told": False, "rec_own_pc": True, "rec_own_dbd": False, "rec_own_mic_id": "", "rec_own_mic_name": "",
+KEYS = {"rec_source": "obs", "rec_own_told": False, "rec_own_pc": True, "rec_own_dbd": False, "rec_own_other": False, "rec_own_mic_id": "", "rec_own_mic_name": "",
         "rec_own_discord": False, "rec_own_mic": False, "rec_own_clip_pc": None}
 CHOSEN = {"rec_source": "own", "rec_own_told": True}
 
@@ -153,9 +153,11 @@ def test_clips_and_uploads_take_the_sound_of_the_pc_only_when_it_was_chosen_for_
     every = {"rec_clip_sources": list(obsrec.SOURCES)}
     for own_pc in (None, False, 1):
         chosen = obsrec.clip_choice({**every, "rec_own_clip_pc": own_pc})
-        assert chosen == obsrec.SOURCES and obsrec.chosen_for(chosen, True) == ("dbd", "discord", "mic") and obsrec.chosen_for(chosen, False) == obsrec.SOURCES
+        assert chosen == obsrec.SOURCES and obsrec.chosen_for(chosen, obsrec.Named()) == ("dbd", "discord", "mic") and obsrec.chosen_for(chosen) == obsrec.SOURCES
+        for tracks, there in ((("mix", "pc", "mic"), ["mic"]), (("mix", "dbd", "other"), ["dbd", "other"])):      # the PC's only by its own switch
+            assert obsrec.own_taken(len(tracks), obsrec.chosen_for(chosen, obsrec.Named(tracks)), obsrec.Named(tracks)) == there
     chosen = obsrec.clip_choice({"rec_clip_sources": ["mic"], "rec_own_clip_pc": True})
-    assert obsrec.chosen_for(chosen, True) == ("pc", "mic") and obsrec.chosen_for(chosen, False) == ("mic",)
+    assert obsrec.chosen_for(chosen, obsrec.Named()) == ("pc", "mic") and obsrec.chosen_for(chosen) == ("mic",)
     assert obsrec.clip_choice({}) == ()
 
 
@@ -316,7 +318,7 @@ def test_the_box_of_the_page_itself_goes_back_to_obs(start):
 ONLY_OBS = {"rec_link_hint", "rec_obs_start", "rec_scenes", "rec_scene_lobby", "rec_scene_match", "rec_scenes_hint", "rec_buffer", "rec_window",
             "rec_overlay", "rec_ov_hint", "rec_ov_map", "rec_audio", "rec_audio_dbd", "rec_audio_discord", "rec_audio_desktop", "rec_audio_mic", "rec_tracks",
             "rec_tracks_hint", "rec_clip_dbd", "rec_clip_other"}
-ONLY_OWN = {"rec_own_pc", "rec_own_dbd", "rec_own_discord", "rec_own_mic", "rec_own_device", "rec_own_hint", "rec_own_picture", "rec_own_clip_pc", "rec_source_hint"}
+ONLY_OWN = {"rec_own_pc", "rec_own_dbd", "rec_own_other", "rec_own_discord", "rec_own_mic", "rec_own_device", "rec_own_hint", "rec_own_picture", "rec_own_clip_pc", "rec_source_hint"}
 BOTH = {"rec_source", "rec_on", "rec_dir", "rec_limit", "rec_early", "rec_tail", "rec_pre", "rec_merge", "rec_instant", "rec_clip", "rec_clip_discord",
         "rec_clip_mic", "rec_autosave", "rec_farming", "rec_text"}
 
@@ -352,7 +354,7 @@ def test_the_page_shows_what_counts_for_whoever_records(start):
     _work(app.recorder)
     app._rec_source_seen()
     seen = _seen(app, tab=_rec_tab())
-    assert ONLY_OWN | BOTH <= seen and not ONLY_OBS & seen
+    assert ONLY_OWN - {"rec_own_other"} | BOTH <= seen and not (ONLY_OBS | {"rec_own_other"}) & seen
     shown = [w.cget("text") for k, w in app._qt_reg.items() if k.startswith("st.more.rec_") and k.rsplit(".", 1)[1] in seen]
     said = [t for t in shown if "OBS" in t and t != app._rec_sources["own"]]
     assert len(said) == 1 and "Nur mit OBS gehen" in said[0] and not any("Spielaufnahme" in t or "Wiederholungspuffer" in t for t in shown)
@@ -568,7 +570,24 @@ def test_clips_have_the_switch_of_what_is_recorded(start):
     assert "rec_own_clip_pc" in seen and "rec_clip_dbd" not in seen
     app = start(**CHOSEN, rec_own_dbd=True)
     seen = _seen(app, tab=_rec_tab())
-    assert "rec_clip_dbd" in seen and not {"rec_own_clip_pc", "rec_clip_other"} & seen
+    assert {"rec_clip_dbd", "rec_own_other"} <= seen and not {"rec_own_clip_pc", "rec_clip_other"} & seen
+
+
+def test_the_background_is_there_only_beside_the_games_sound(start):
+    """FSC-0142: off until it is chosen, and off again with the game's sound: neither comes back unseen."""
+    app = start(**CHOSEN, rec_own_other=True)                                                  # a file somebody wrote by hand
+    assert app.settings["rec_own_other"] is False and "rec_own_other" not in _seen(app, tab=_rec_tab())
+    _dbd(app, True)
+    app._qt_answer(True)
+    app._poll()
+    assert app.recorder._source._chosen() == ("dbd",)
+    app.rec_own_vars["other"].set(True)
+    app._rec_own_changed("other")
+    assert app.settings["rec_own_other"] is True and app.recorder._source._chosen() == ("dbd", "other")
+    assert {"rec_own_other", "rec_clip_other"} <= _seen(app, tab=_rec_tab())
+    _dbd(app, False)
+    assert app.recorder._source._chosen() == () and app.settings["rec_own_other"] is False and not app.rec_own_vars["other"].get()
+    assert not {"rec_own_other", "rec_clip_other"} & _seen(app, tab=_rec_tab())
 
 
 def test_a_backup_does_not_switch_the_games_sound_on(tmp_path):

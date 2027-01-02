@@ -354,3 +354,11 @@ def test_resetting_all_settings_keeps_the_notes_and_saves_a_copy_first(tmp_path)
     saved = json.loads(open(path, encoding="utf-8").read())
     assert os.path.basename(path).startswith("settings-") and saved["ui_zoom"] == 1.25 and "claude_key" not in saved
     assert config.read_backup(path, {})["map_notes"] == {"coal": "links"}
+
+
+def test_a_background_from_before_it_was_there_is_not_switched_on():
+    """Second review of FSC-0142: a file of an older version that somebody wrote the switch into – it could not mean this."""
+    old = {"settings_version": 16, "rec_source": "own", "rec_own_told": True, "rec_own_dbd": True, "rec_own_other": True}
+    assert config._load(dict(old))["rec_own_other"] is False
+    assert config._load(dict(old, settings_version=config.SETTINGS_VERSION))["rec_own_other"] is True
+    assert config._load(dict(old, settings_version=config.SETTINGS_VERSION, rec_own_dbd=False))["rec_own_other"] is False
