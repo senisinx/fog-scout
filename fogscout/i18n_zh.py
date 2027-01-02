@@ -7331,6 +7331,10 @@ T = {
         '不带此声音导出',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':
         '导出片段，其中不包含所列的声音来源。',
+    'Sie sind stumm, weil sich der für Clips gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        '它们没有声音，因为为片段选择的声音无法可靠分离 – 可以在编辑器中恢复。',
+    'Sie sind stumm: Keine der für Clips gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        '它们没有声音：此录像中没有单独录制为片段选择的任何声源。',
     'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
         '即时片段没有声音，因为所选声音无法可靠分离 – 可以在编辑器中恢复。',
     'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':

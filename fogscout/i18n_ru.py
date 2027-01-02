@@ -7331,6 +7331,10 @@ T = {
         'Экспортировать без этого звука',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':
         'Экспортирует клип; указанных источников в нём не будет.',
+    'Sie sind stumm, weil sich der für Clips gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'Они без звука: выбранный для клипов звук нельзя надёжно отделить – его можно вернуть в редакторе.',
+    'Sie sind stumm: Keine der für Clips gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'Они без звука: ни одного из выбранных для клипов источников нет в этой записи отдельно.',
     'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
         'Мгновенный клип без звука: выбранный звук нельзя надёжно отделить – его можно вернуть в редакторе.',
     'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':

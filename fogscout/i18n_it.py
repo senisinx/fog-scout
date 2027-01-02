@@ -7331,6 +7331,10 @@ T = {
         'Esporta senza questo audio',
     'Exportiert den Clip, die genannten Quellen fehlen darin.':
         'Esporta la clip; le sorgenti indicate non ci saranno.',
+    'Sie sind stumm, weil sich der für Clips gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
+        'Sono mute perché l’audio scelto per le clip non si può separare con certezza – nell’editor si può recuperare.',
+    'Sie sind stumm: Keine der für Clips gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
+        'Sono mute: nessuna delle fonti audio scelte per le clip è separata in questa registrazione.',
     'Der Sofort-Clip ist stumm, weil sich der gewählte Ton nicht sicher trennen lässt – im Editor lässt er sich zurückholen.':
         'La clip istantanea è muta perché l’audio scelto non si può separare con certezza – nell’editor si può recuperare.',
     'YouTube: ein stummer Sofort-Clip geht nicht von selbst hoch, nur von Hand.':

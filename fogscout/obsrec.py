@@ -1191,6 +1191,18 @@ def clip_sound_args(n_tracks: int, clip_sources, mask: int = 0) -> tuple[list, l
     return maps, codec + ["-disposition:a:0", "default"]
 
 
+def chosen_sound(n_tracks: int, choice, mask=0) -> tuple[tuple, dict]:
+    """FSC-0143 (pure): the sound of a clip that is cut with nobody asked, by what is chosen for clips (clip_choice), from a
+    recording with ``n_tracks`` audio tracks that are ``mask`` (round_tracks): (clip_sound_args, what its entry in the index says)."""
+    mask = mask if isinstance(mask, Named) or tracks_known(n_tracks, mask) else 0
+    wanted = chosen_for(choice, mask)
+    layout, own = clip_tracks(n_tracks, wanted, mask), isinstance(mask, Named)
+    mix = clip_certain(n_tracks, wanted, mask)
+    return clip_sound_args(n_tracks, wanted, mask), {
+        "mix": mix, "tracks": 0 if own else int(layout), **({"own": list(layout)} if own else {}),
+        "quiet": n_tracks > 0 and (isinstance(layout, Behind) or own and layout.fits(0) and not mix)}
+
+
 def _own_sound_args(took: list, n_tracks: int, mask) -> tuple[list, list]:
     if not took:
         return ["-map", "0:v", "-an"], ["-c", "copy"]
