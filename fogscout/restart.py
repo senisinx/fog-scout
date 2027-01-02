@@ -26,6 +26,19 @@ IS_WIN = sys.platform == "win32"
 WAIT_S = 60.0                                   # the helper waits this long for the old copy to end
 
 
+def end_now(code: int = 0):
+    """The program's last step, everything saved and closed: gone at once. ``os._exit`` is ExitProcess on Windows: it ends
+    the other threads wherever they are and then runs every library's own clean-up, and that crashed now and then
+    (FSC-0145: 10 of 60 ends measured, none of 108 this way). Only ever this process: -1 is the handle each process has for itself."""
+    if IS_WIN:
+        with contextlib.suppress(Exception):
+            import ctypes
+            end = ctypes.WinDLL("kernel32").TerminateProcess
+            end.argtypes, end.restype = (ctypes.c_void_p, ctypes.c_uint), ctypes.c_int
+            end(ctypes.c_void_p(-1), code)
+    os._exit(code)
+
+
 def start_command() -> str:
     """cmd line that runs start.bat minimised – run in the program folder (cwd). 1.8.45: the folder is not on
     the command line: cmd reads "&" in it as a second command and expands "%…%"."""

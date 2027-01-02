@@ -10,6 +10,7 @@ import traceback
 
 from . import __version__, i18n
 from .i18n import _
+from .restart import end_now
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -553,14 +554,14 @@ def main():
             _start_failed(text, os.path.join(data, "settings.json"))
         finally:                                  # the tray icon's thread is no daemon: sys.exit would wait for it for ever, and the
             logging.shutdown()                    # start again that _start_failed asks for would say "läuft bereits"
-            os._exit(1)
+            end_now(1)
     # 1.65.1 (user: after an update the program did not come back, a click said "läuft bereits"): end the
     # process now. Settings are saved in App.quit; a thread that does not stop (tray icon, window capture)
     # or a hang while Python shuts down would keep the process – and its single-instance mutex – alive.
     logging.getLogger("fogscout").info("Beendet.")
     _crash_log_clear(data)
     logging.shutdown()
-    os._exit(0)
+    end_now()
 
 
 if __name__ == "__main__":

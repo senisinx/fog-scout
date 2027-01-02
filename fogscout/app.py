@@ -2318,7 +2318,7 @@ class App(ServerTab, StatsTab, ExportDialog, RecordingsTab, ScenesTab, SpotifyUp
             return
         self._quitting = True
         if getattr(self, "exit_watchdog", False):  # 1.65.1: a step below that hangs must not keep the process
-            t = threading.Timer(QUIT_WATCHDOG_S, lambda: os._exit(0))
+            t = threading.Timer(QUIT_WATCHDOG_S, restart.end_now)
             t.daemon = True
             t.start()
         try:
