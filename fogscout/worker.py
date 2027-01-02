@@ -215,9 +215,11 @@ SESSION_KEPT = 300       # readings kept of one banner (at most 5 a second)
 
 def score_shown(part) -> bool:
     """1.57.52: does ``part`` (BGR) seem to show score events – enough near-white (words) and red pixels (points)."""
-    b, g, r = (part[:, :, i] for i in range(3))
-    white = int(np.count_nonzero((b > 200) & (g > 200) & (r > 200)))
-    red = int(np.count_nonzero((r > 170) & (g < 70) & (b < 70)))
+    # FSC-0140: counted by OpenCV in one pass each – the same pixels as (b > 200) & (g > 200) & (r > 200) and
+    # (r > 170) & (g < 70) & (b < 70), without six whole-picture masks four times a second
+    bgr = np.ascontiguousarray(part[:, :, :3])
+    white = int(cv2.countNonZero(cv2.inRange(bgr, (201, 201, 201), (255, 255, 255))))
+    red = int(cv2.countNonZero(cv2.inRange(bgr, (0, 0, 171), (69, 69, 255))))
     n = part.shape[0] * part.shape[1]
     return white >= SCORE_WHITE * n and red >= SCORE_RED * n
 

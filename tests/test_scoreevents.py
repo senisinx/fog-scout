@@ -420,3 +420,31 @@ def test_the_masks_of_words_and_points_are_the_ones_of_the_plain_formula():
         for w, g in zip(want, got):
             assert g.dtype == np.uint8 and g.shape == w.shape and np.array_equal(w, g)
     assert plain(grid)[0].any() and plain(grid)[1].any()
+
+
+def test_score_events_are_seen_in_the_same_pictures_as_with_the_plain_count():
+    """FSC-0140: the near-white and red pixels are counted by OpenCV – the same counts, so the same answer."""
+    def plain(part):
+        b, g, r = (part[:, :, i] for i in range(3))
+        white = int(np.count_nonzero((b > 200) & (g > 200) & (r > 200)))
+        red = int(np.count_nonzero((r > 170) & (g < 70) & (b < 70)))
+        n = part.shape[0] * part.shape[1]
+        return white >= worker.SCORE_WHITE * n and red >= worker.SCORE_RED * n
+
+    rng = np.random.default_rng(142)
+    parts = [worker.score_part(_frame_with_events(**kw)) for kw in
+             ({}, {"w": 2560}, {"points": False}, {"words": False}, {"in_bar": True})] + _score_pictures()
+    bgra = np.dstack([parts[0], parts[0][:, :, 0]])
+    parts.append(bgra[:, :, :3])                                   # a cut of a BGRA grab is no block of its own
+    for _ in range(40):                                            # right at the two shares: a pixel more or less
+        part = np.zeros((40, 50, 3), np.uint8)
+        n = part.shape[0] * part.shape[1]
+        flat = part.reshape(-1, 3)
+        white = int(np.ceil(worker.SCORE_WHITE * n)) + int(rng.integers(-1, 2))
+        red = int(np.ceil(worker.SCORE_RED * n)) + int(rng.integers(-1, 2))
+        flat[:white] = rng.choice([(201, 201, 201), (255, 230, 201), (200, 255, 255)])
+        flat[white:white + red] = rng.choice([(69, 69, 171), (0, 0, 255), (70, 69, 255), (69, 69, 170)])
+        parts.append(part)
+    answers = [plain(p) for p in parts]
+    assert [worker.score_shown(p) for p in parts] == answers
+    assert True in answers and False in answers
