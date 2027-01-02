@@ -261,6 +261,7 @@ DEFAULTS = {
     "rec_source": "obs",                # FSC-0099: who records – "obs", or "own" = Fog Scout itself, which counts only with …
     "rec_own_told": False,              # … this: what it records was read and confirmed (SettingsTab._rec_source_changed)
     "rec_own_pc": True,                 # … all that the PC plays but the Discord app; the voices of others only when chosen:
+    "rec_own_dbd": False,               # FSC-0141: the game's sound alone, instead of the PC's (rules: docs/regeln/aufnahme.md)
     "rec_own_discord": False,           # never taken over from the switches for OBS
     "rec_own_mic": False,
     "rec_own_mic_id": "",               # which microphone, "" = the one Windows has as its default …
@@ -512,7 +513,7 @@ def export_settings(data: dict, path: str) -> None:
 
 
 # FSC-0099: who records, and the sounds of a recording by Fog Scout itself
-OWN_KEYS = ("rec_source", "rec_own_told", "rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_clip_pc")
+OWN_KEYS = ("rec_source", "rec_own_told", "rec_own_pc", "rec_own_dbd", "rec_own_discord", "rec_own_mic", "rec_own_clip_pc")
 # per-PC values that must not come along from a backup (other folder / other machine)
 # FSC-0026: "rounds_deleted" = when and where the user played, only good beside this PC's own rounds.jsonl
 LOCAL_KEYS = ("rounds_deleted", "own_file_window", "rec_own_mic_id", "rec_own_mic_name", "matches_since", "delete_open", "setup_version", "setup_root", "qt_geometry", "stage_geometry", "official_dir", "official_guide", "layouts", "layout_key",
@@ -757,6 +758,8 @@ def _load(raw, fixed: list | None = None) -> dict:
         data["rec_audio_discord"] = True             # who had it on by default (a file without the key) keeps it on
     if ver < 15:                                     # FSC-0099: nobody can have chosen what was not there yet: such a key came
         data.update((k, copy.deepcopy(DEFAULTS[k])) for k in OWN_KEYS)        # with a file somebody imported
+    if data.get("rec_own_dbd") is True:              # FSC-0141: one or the other (ownproc.chosen) – as the page shows it, so that
+        data["rec_own_pc"] = False                   # switching the game's sound off never brings the PC's back unseen
     _tour_of_before(data, ver)
     if data.get("color_theme") == "oled":            # 1.62.0: OLED was a theme of its own
         data["color_theme"], data["oled_black"] = "gold", True

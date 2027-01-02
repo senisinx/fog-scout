@@ -451,3 +451,11 @@ def test_every_player_hears_all_voices_on_the_first_track(tmp_path, monkeypatch,
     for track, name in enumerate(told):
         heard = {n for n, hertz in {"pc": 300, "discord": 1000, "mic": 3000}.items() if loud(track, hertz) > -35}
         assert heard == (set(tones) if name == "mix" else {name})
+
+
+def test_what_is_thrown_away_is_silent_at_once():
+    """Its "start" may still be in the line before the "stop": the game's process would be asked for after its sound was switched off."""
+    p, said = object.__new__(ownrec.Process), []
+    p.tracks, p.tell, p.wait, p.over, p.base, p.began = ("dbd", "mic"), said.append, lambda *_a: True, lambda: True, "", True
+    p.throw_away()
+    assert p.unwanted and said == [{"do": "mute", "track": "dbd"}, {"do": "mute", "track": "mic"}, {"do": "stop"}]

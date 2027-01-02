@@ -7495,8 +7495,8 @@ T = {
         'Fog Scout registra da solo',
     'Verstanden, einschalten':
         'Ho capito, attiva',
-    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
-        "Vengono registrati la finestra di Dead by Daylight e tutto ciò che il tuo PC riproduce, musica compresa. Non è possibile registrare solo l'audio del gioco.",
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels nimmt es auf, wenn du danach unter „Ton“ „DBD“ einschaltest.':
+        "Vengono registrati la finestra di Dead by Daylight e tutto ciò che il tuo PC riproduce, musica compresa. Registra solo l'audio del gioco se poi attivi «DBD» in «Suono».",
     'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
         "Voci: l'app Discord resta fuori finché non la attivi. Se si avvia solo durante la registrazione, qualcuno può sentirsi per un attimo. Discord nel browser, TeamSpeak e simili sono sempre inclusi. Registra solo se tutti nella conversazione sono d'accordo, altrimenti può essere un reato.",
     'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
@@ -7505,8 +7505,8 @@ T = {
         'Per F8 e il pre-roll Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione – temporaneamente fino a circa 3,3 GB. Poi li elimina da solo.',
     'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
         'I video restano nella tua cartella. Viene caricato qualcosa solo se usi YouTube.',
-    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
-        "Per le clip avevi scelto solo l'audio del gioco. Qui non esiste da solo. Con l'audio del PC: spunta in «Clip».",
+    'Für Clips hattest du nur den Spielton gewählt. Dafür gibt es hier „DBD“ unter „Ton“. Mit PC-Ton: Häkchen unter „Clips“.':
+        "Per le clip avevi scelto solo l'audio del gioco. Qui c'è «DBD» in «Suono». Con l'audio del PC: spunta in «Clip».",
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         "L'audio dell'app Discord, su una traccia propria. Tutti i partecipanti alla conversazione devono acconsentire alla registrazione.",
     "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
@@ -7519,8 +7519,8 @@ T = {
         "L'audio del PC nella clip istantanea e quando si carica un round. Può contenere anche musica e voci di altri programmi.",
     'Sekunden vor der Runde mitspeichern':
         'Salva anche i secondi prima del round',
-    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
-        "Fog Scout registra da solo la finestra di DBD e avvia e ferma la registrazione a ogni round. Non gli serve OBS.\nSolo con OBS: cambiare scena, l'overlay nel video, regolare la qualità, singole sorgenti audio e avviare anche OBS.",
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, Tonquellen einzelner anderer Programme und OBS mitstarten.':
+        "Fog Scout registra da solo la finestra di DBD e avvia e ferma la registrazione a ogni round. Non gli serve OBS.\nSolo con OBS: cambiare scena, l'overlay nel video, regolare la qualità, sorgenti audio di singoli altri programmi e avviare anche OBS.",
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'Registra solo la finestra di DBD. DBD deve essere su «Schermo intero in finestra».',
     'Während einer Aufnahme lässt sich das nicht umstellen.':
@@ -7557,6 +7557,22 @@ T = {
         "F8 mette gli ultimi secondi come MP4 nella cartella «Clips» – l'immagine non viene ricodificata, bastano pochi secondi. La traccia 1 è il mix audio scelto qui sotto (si sente ovunque), dietro ci sono le fonti scelte una per una per l'editor di clip. Per questo Fog Scout scrive di continuo nella cartella delle registrazioni mentre DBD è in esecuzione ed elimina da solo ciò che non serve. F8 continua a mettere il segno nella registrazione del round.",
     'PC-Ton':
         'Audio del PC',
+    'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
+        "Nella registrazione manca l'audio di DBD: Windows non lo fornisce. Fog Scout non registra altro al suo posto.",
+    'Nur der Ton von Dead by Daylight.':
+        "Solo l'audio di Dead by Daylight.",
+    'Nur der Ton von Dead by Daylight, ohne Musik, Browser und andere Programme. Ersetzt „PC-Ton“.':
+        "Solo l'audio di Dead by Daylight, senza musica, browser e altri programmi. Sostituisce «Audio del PC».",
+    'Nur der Ton von DBD':
+        "Solo l'audio di DBD",
+    'Windows nimmt dann nur den Ton von Dead by Daylight auf. Musik, Browser und andere Programme fehlen, „PC-Ton“ geht dafür aus.':
+        "Windows registra allora solo l'audio di Dead by Daylight. Musica, browser e altri programmi mancano e «Audio del PC» viene disattivato.",
+    'Dafür nennt Fog Scout Windows die Prozessnummer hinter dem DBD-Fenster. Es benutzt sie nur für den Ton, nur während es aufnimmt oder die letzten Sekunden mitlaufen, und speichert sie nirgends. Das Spiel wird dabei weder geöffnet noch ausgelesen oder verändert.':
+        "Per farlo Fog Scout indica a Windows il numero del processo dietro la finestra di DBD. Lo usa solo per l'audio, solo mentre registra o conserva gli ultimi secondi, e non lo salva da nessuna parte. Il gioco non viene aperto, letto né modificato.",
+    'Der Hersteller von Dead by Daylight hat das weder geprüft noch ausdrücklich erlaubt.':
+        'Il produttore di Dead by Daylight non lo ha né verificato né espressamente permesso.',
+    'Gerade läuft eine Aufnahme: In ihr fehlt ab jetzt der Ton des Spiels. Besser nach der Runde umstellen.':
+        "È in corso una registrazione: da ora vi manca l'audio del gioco. Meglio cambiare dopo il round.",
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
         'Tutto ciò che il PC riproduce, senza l’app di Discord. Anche musica, browser e altri programmi vocali.',
     'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
@@ -7567,8 +7583,8 @@ T = {
         'Muto in questa registrazione: {names}.',
     'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
         'Qui non si sa che cosa contiene ogni traccia audio. Si sente la prima.',
-    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
-        "nessuna delle fonti audio scelte è separata in questa registrazione: Fog Scout registra gioco e sottofondo insieme come audio del PC. Senza la spunta su «Carica solo l'audio udibile» viene caricata con tutte le tracce audio",
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln, zum Beispiel weil sie den PC-Ton statt „DBD“ hat. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        "nessuna delle fonti audio scelte è separata in questa registrazione, per esempio perché contiene l'audio del PC invece di «DBD». Senza la spunta su «Carica solo l'audio udibile» viene caricata con tutte le tracce audio",
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         'La clip istantanea è muta: nessuna delle fonti audio scelte è separata in questa registrazione.',
     'Diese Aufnahme lässt sich nicht pausieren.':

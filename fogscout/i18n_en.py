@@ -5934,8 +5934,8 @@ EN = {
         'Fog Scout records by itself',
     'Verstanden, einschalten':
         'Got it, switch on',
-    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
-        'What is recorded is the window of Dead by Daylight and everything your PC plays, music included. Recording only the sound of the game is not possible.',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels nimmt es auf, wenn du danach unter „Ton“ „DBD“ einschaltest.':
+        'What is recorded is the window of Dead by Daylight and everything your PC plays, music included. It records only the sound of the game if you then switch on “DBD” under “Sound”.',
     'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
         'Voices: The Discord app stays out unless you switch it on. If it starts only during the recording, somebody may be heard for a moment. Discord in the browser, TeamSpeak and the like are always in it. Record only when everyone in the call agrees, otherwise it can be a criminal offence.',
     'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
@@ -5944,8 +5944,8 @@ EN = {
         'For F8 and the pre-roll Fog Scout keeps writing to the recordings folder while DBD runs – up to about 3.3 GB for a while. It deletes that again by itself.',
     'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
         'The videos stay in your folder. Something is uploaded only if you use YouTube.',
-    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
-        'For clips you had chosen only the game sound. That does not exist on its own here. With PC sound: tick under “Clips”.',
+    'Für Clips hattest du nur den Spielton gewählt. Dafür gibt es hier „DBD“ unter „Ton“. Mit PC-Ton: Häkchen unter „Clips“.':
+        'For clips you had chosen only the game sound. Here that is “DBD” under “Sound”. With PC sound: tick under “Clips”.',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'The sound of the Discord app, on an audio track of its own. Everyone in the call must agree to the recording.',
     "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
@@ -5958,8 +5958,8 @@ EN = {
         'The PC sound in the instant clip and when a round is uploaded. It can also hold music and voices from other programs.',
     'Sekunden vor der Runde mitspeichern':
         'Keep the seconds before the round',
-    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
-        'Fog Scout records the DBD window by itself and starts and stops with each round. It does not need OBS for that.\nOnly with OBS: switching scenes, the overlay in the video, setting the quality, single sound sources and starting OBS along.',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, Tonquellen einzelner anderer Programme und OBS mitstarten.':
+        'Fog Scout records the DBD window by itself and starts and stops with each round. It does not need OBS for that.\nOnly with OBS: switching scenes, the overlay in the video, setting the quality, sound sources of single other programs and starting OBS along.',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'Records only the DBD window. DBD must be set to “Windowed Fullscreen”.',
     'Während einer Aufnahme lässt sich das nicht umstellen.':
@@ -5996,6 +5996,22 @@ EN = {
         "F8 puts the last seconds as an MP4 into the folder “Clips” – the picture is not re-encoded, it takes seconds. Track 1 is the sound mix chosen below (plays everywhere), behind it are the chosen sources one by one for the clip editor. For this Fog Scout keeps writing to the recordings folder while DBD runs, and deletes what is not needed by itself. F8 still sets the mark in the round's recording.",
     'PC-Ton':
         'PC sound',
+    'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
+        'The sound of DBD is missing from the recording: Windows does not hand it out. Fog Scout records nothing else in its place.',
+    'Nur der Ton von Dead by Daylight.':
+        'Only the sound of Dead by Daylight.',
+    'Nur der Ton von Dead by Daylight, ohne Musik, Browser und andere Programme. Ersetzt „PC-Ton“.':
+        'Only the sound of Dead by Daylight, without music, browser and other programs. Replaces “PC sound”.',
+    'Nur der Ton von DBD':
+        'Only the sound of DBD',
+    'Windows nimmt dann nur den Ton von Dead by Daylight auf. Musik, Browser und andere Programme fehlen, „PC-Ton“ geht dafür aus.':
+        'Windows then records only the sound of Dead by Daylight. Music, browser and other programs are missing, “PC sound” is switched off for it.',
+    'Dafür nennt Fog Scout Windows die Prozessnummer hinter dem DBD-Fenster. Es benutzt sie nur für den Ton, nur während es aufnimmt oder die letzten Sekunden mitlaufen, und speichert sie nirgends. Das Spiel wird dabei weder geöffnet noch ausgelesen oder verändert.':
+        'For this, Fog Scout tells Windows the process number behind the DBD window. It uses it only for the sound, only while it is recording or keeping the last seconds, and stores it nowhere. The game is not opened, read or changed.',
+    'Der Hersteller von Dead by Daylight hat das weder geprüft noch ausdrücklich erlaubt.':
+        'The maker of Dead by Daylight has neither checked nor expressly allowed this.',
+    'Gerade läuft eine Aufnahme: In ihr fehlt ab jetzt der Ton des Spiels. Besser nach der Runde umstellen.':
+        'A recording is running right now: from now on the sound of the game is missing in it. Better switch after the round.',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
         'Everything your PC plays, without the Discord app. Music, browser and other voice programs too.',
     'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
@@ -6006,8 +6022,8 @@ EN = {
         'Silent in this recording: {names}.',
     'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
         'It is not known here which audio track holds what. You hear the first one.',
-    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
-        'none of the chosen sound sources is on its own in this recording: Fog Scout records game and background together as PC sound. Without the tick at “Upload only the audible sound” it is uploaded with all its audio tracks',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln, zum Beispiel weil sie den PC-Ton statt „DBD“ hat. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        'none of the chosen sound sources is on its own in this recording, for example because it has the PC sound instead of “DBD”. Without the tick “Upload only the audible sound” it goes up with all its audio tracks',
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         'The instant clip is silent: none of the sound sources chosen for it is on its own in this recording.',
     'Diese Aufnahme lässt sich nicht pausieren.':

@@ -191,11 +191,11 @@ DEFAULT_CLIP_SOURCES = SOURCES                             # F8: 1.11.4 (user: "
                                                            # 1.8.6–1.11.3 only the game and the own voice
 LEGACY = -1                                                # 1.8.5 recordings: track 2 = everything but Discord
 WHOLE = -2                                                 # the game has no track of its own: it is in track 1, everything
-# FSC-0099: the tracks of a recording made without OBS, by name (Named). PC = everything the PC plays but the Discord app: the
-# game cannot be had apart there. The first track of a file with several of them is their MIX (test round 1.65: every other player
+# FSC-0099: the tracks of a recording made without OBS, by name (Named). PC = everything the PC plays but the Discord app, or
+# FSC-0141 instead of it the game alone (never both). The first track of a file with several of them is their MIX (test round 1.65: every other player
 # plays the first track only, and there Discord and the microphone were missing).
 PC, MIX = "pc", "mix"
-NAMED_SOURCES = (PC, "discord", "mic")
+NAMED_SOURCES = (PC, "dbd", "discord", "mic")
 EVERY_SOURCE = (PC, *SOURCES)                              # the switches there are, in their order
 TRACK_TITLE = "Fog Scout: "                                # … and what a track is called in the file itself, before its name
 FARMING_DIR = FARMING_SUB         # 1.5.3 (user's wish): recordings of farming rounds go into this subfolder
@@ -358,6 +358,7 @@ OWN_CAUSES = {                 # FSC-0099: what keeps Fog Scout's own recording 
     "two discords": N_("Zwei Discord-Programme sind offen. Solange fehlt in der Aufnahme der Ton des PCs. Schliesse eines davon."),
     "no mic": N_("Das Mikrofon fehlt in der Aufnahme: Windows findet keines oder gibt es nicht frei."),
     "no pc": N_("Der Ton des PCs fehlt in der Aufnahme: Windows gibt ihn nicht her."),
+    "no dbd": N_("Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf."),
 }
 OWN_CAUSES.update(dict.fromkeys(("card", "recording", "internal", "crashed", "killed"), N_("Die Aufnahme ist abgebrochen. Mehr dazu steht im Log.")))
 WINDOW_WAIT_S = 30.0           # DBD runs and its window cannot be recorded yet: so long nothing is said (Recorder._setup_own)
@@ -895,9 +896,9 @@ def sources_of(mask) -> tuple:
 
 
 def own_sources(chosen) -> tuple:
-    """FSC-0099 (pure): what ``chosen`` of SOURCES means for a recording made without OBS. The PC's sound is the game and the
-    background in one: only when both are chosen."""
-    return tuple(s for s in NAMED_SOURCES if (s in chosen if s != PC else {"dbd", "other"} <= set(chosen)))
+    """FSC-0099 (pure): what ``chosen`` means for a recording made without OBS. The PC's sound is the game and the background in one:
+    chosen by its own name (chosen_for), or when both are."""
+    return tuple(s for s in NAMED_SOURCES if s in chosen or s == PC and {"dbd", "other"} <= set(chosen))
 
 
 def own_wanted(settings) -> bool:
@@ -913,9 +914,10 @@ def clip_choice(settings) -> tuple:
 
 
 def chosen_for(chosen, own: bool) -> tuple:
-    """FSC-0099 (pure): ``chosen`` (clip_choice) in words of SOURCES for a recording made by OBS, or without it (``own``): there the PC's
-    sound – the game and the background in one – has a switch of its own, those of the game and the background do not count."""
-    return tuple(s for s in SOURCES if (PC in chosen if own and s in ("dbd", "other") else s in chosen))
+    """FSC-0099 (pure): ``chosen`` (clip_choice) for a recording made by OBS in words of SOURCES, or for one without it (``own``) in those
+    of NAMED_SOURCES: there the PC's sound – the game and the background in one – has a switch of its own, the background's does
+    not count."""
+    return tuple(s for s in (NAMED_SOURCES if own else SOURCES) if s in chosen)
 
 
 def with_pc(mix):
@@ -1085,8 +1087,9 @@ def not_there(n_tracks: int, mix, wished=(), mask: int = 0) -> list:
     if mix is None or not srcs:
         return []
     on = [s for s in sources_of(mask) if float(mix.get(s, 0) or 0) > 0]
-    if isinstance(mask, Named):
-        return [s for s in on if s not in srcs]
+    if isinstance(mask, Named):                            # FSC-0141: with the PC's sound the game's is there, and the other way round
+        game = {PC, "dbd"} if not srcs.keys().isdisjoint((PC, "dbd")) else ()
+        return [s for s in on if s not in srcs and s not in game]
     if audio_graph(n_tracks, mix, mask=mask)[1] is None:
         return [s for s in SOURCES if (s in on or s in wished and s not in mix) and s not in srcs]
     there = [*srcs, *mixed_in(n_tracks, mix, mask)]
@@ -1120,7 +1123,7 @@ def whole_fits(n_tracks: int, clip_sources, mask) -> bool:
 def clip_certain(n_tracks: int, clip_sources, mask) -> bool:
     """FSC-0021 (pure): the first track of the clip that clip_sound_args makes is for certain the sound chosen for it
     (Clip.mix). No source chosen: the clip has no sound, and that is certain too."""
-    if not set(SOURCES) & set(clip_sources):
+    if not set(EVERY_SOURCE) & set(clip_sources):
         return True
     return bool(own_taken(n_tracks, clip_sources, mask)) if isinstance(mask, Named) else tracks_fit(n_tracks, clip_sources, mask)
 
@@ -1238,12 +1241,12 @@ def one_sound(kind: str, n_tracks: int, wanted, mask: int = 0, mix: bool = False
         if not mix:
             raise SoundUnknown("clip")
         return None if n_tracks == 1 else ("", "0:a:0" if n_tracks else None)
-    if not set(SOURCES) & set(wanted):
+    if not set(EVERY_SOURCE) & set(wanted):
         raise SoundUnknown("none")
     if not tracks_fit(n_tracks, wanted, mask):
         raise SoundUnknown("own" if isinstance(mask, Named) and mask.fits(n_tracks) else "round")
     if isinstance(mask, Named):
-        return None if n_tracks == 1 else audio_graph(n_tracks, dict.fromkeys(own_sources(wanted), 1.0), mask=mask)
+        return None if n_tracks == 1 else audio_graph(n_tracks, dict.fromkeys(own_taken(n_tracks, wanted, mask), 1.0), mask=mask)
     return None if n_tracks == 1 else audio_graph(n_tracks, {s: 1.0 for s in wanted})
 
 
@@ -1403,6 +1406,7 @@ class Config:
     scene_lobby: str = ""            # … between these two scenes of the user's, by name ("" = not switched)
     scene_match: str = ""
     own_pc: bool = True              # FSC-0099: what Fog Scout's own recording hears
+    own_dbd: bool = False            # FSC-0141: the game alone, instead of the PC
     own_discord: bool = False
     own_mic: bool = False
     own_mic_id: str = ""             # which microphone (ownproc.microphones), "" = Windows' default
@@ -6205,7 +6209,7 @@ class Recorder(threading.Thread):
             layout = clip_tracks(n, wanted, known)
             mix = clip_certain(n, wanted, known)
             whole_ok = whole_fits(n, wanted, known)
-            told = not isinstance(known, Named) or known.fits(n) or not set(SOURCES) & set(wanted)
+            told = not isinstance(known, Named) or known.fits(n) or not set(EVERY_SOURCE) & set(wanted)
             out, length = self._cut_clip(ffmpeg, clips, name + ".mp4",
                                          ["-sseof", f"-{seconds}", *media_input(src), *maps, *codec], run, self._wait_on)
             if out is not None and os.path.dirname(out) == clips:

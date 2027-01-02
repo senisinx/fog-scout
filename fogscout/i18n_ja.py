@@ -7492,8 +7492,8 @@ T = {
         'Fog Scout が自分で録画します',
     'Verstanden, einschalten':
         '了解して有効にする',
-    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels aufzunehmen geht nicht.':
-        '録画されるのは Dead by Daylight のウィンドウと、PC が再生するすべての音（音楽も含む）です。ゲームの音だけを録音することはできません。',
+    'Aufgenommen werden das Fenster von Dead by Daylight und alles, was dein PC abspielt, auch Musik. Nur den Ton des Spiels nimmt es auf, wenn du danach unter „Ton“ „DBD“ einschaltest.':
+        '録画されるのは Dead by Daylight のウィンドウと、PC が再生するすべての音（音楽も含む）です。このあと「サウンド」で「DBD」をオンにすると、ゲームの音だけを録音します。',
     'Stimmen: Die Discord-App bleibt draussen, solange du sie nicht einschaltest. Startet sie erst während der Aufnahme, kann kurz jemand zu hören sein. Discord im Browser, TeamSpeak und Ähnliches sind immer mit drauf. Nimm nur auf, wenn alle im Gespräch einverstanden sind, sonst kann es strafbar sein.':
         '声：Discord アプリは、有効にしない限り録音されません。録画中に起動した場合は、一瞬だけ誰かの声が入ることがあります。ブラウザーの Discord や TeamSpeak などは常に録音されます。通話の参加者全員が同意している場合にのみ録画してください。そうでないと処罰の対象になることがあります。',
     'Bild: Stelle DBD auf „Fenster-Vollbild“. Im echten Vollbild geht es nicht.':
@@ -7502,8 +7502,8 @@ T = {
         'F8 とプリロールのため、DBD の実行中は Fog Scout が録画フォルダーに書き込み続けます（一時的に最大約 3.3 GB）。その後は自動で削除されます。',
     'Die Videos bleiben in deinem Ordner. Hochgeladen wird nur, wenn du YouTube nutzt.':
         '動画はあなたのフォルダーに残ります。アップロードされるのは YouTube を使う場合だけです。',
-    'Für Clips hattest du nur den Spielton gewählt. Den gibt es hier nicht einzeln. Mit PC-Ton: Häkchen unter „Clips“.':
-        'クリップにはゲームの音だけを選んでいましたが、ここでは単独では使えません。PC の音声を入れるには「クリップ」でチェックしてください。',
+    'Für Clips hattest du nur den Spielton gewählt. Dafür gibt es hier „DBD“ unter „Ton“. Mit PC-Ton: Häkchen unter „Clips“.':
+        'クリップにはゲームの音だけを選んでいました。ここでは「サウンド」の「DBD」がそれにあたります。PC の音声を入れるには「クリップ」でチェックしてください。',
     'Der Ton der Discord-App, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.':
         'Discord アプリの音声を専用のトラックに入れます。通話の参加者全員が録画に同意している必要があります。',
     "Dein Mikrofon, auf einer eigenen Tonspur. Alle im Gespräch müssen mit der Aufnahme einverstanden sein.":
@@ -7516,8 +7516,8 @@ T = {
         'インスタントクリップとラウンドのアップロードに入る PC の音声。音楽やほかのアプリの声が含まれることもあります。',
     'Sekunden vor der Runde mitspeichern':
         'ラウンド前の数秒も保存する',
-    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, einzelne Tonquellen und OBS mitstarten.':
-        'Fog Scout が DBD のウィンドウを自分で録画し、ラウンドごとに開始と停止を行います。OBS は不要です。\nOBS でのみ可能：シーンの切り替え、動画へのオーバーレイ、画質の設定、個別の音声ソース、OBS の同時起動。',
+    'Fog Scout nimmt das DBD-Fenster selbst auf und startet und stoppt je Runde. OBS braucht es dafür nicht.\nNur mit OBS gehen: Szenen wechseln, das Overlay im Video, die Qualität einstellen, Tonquellen einzelner anderer Programme und OBS mitstarten.':
+        'Fog Scout が DBD のウィンドウを自分で録画し、ラウンドごとに開始と停止を行います。OBS は不要です。\nOBS でのみ可能：シーンの切り替え、動画へのオーバーレイ、画質の設定、ほかの個々のプログラムの音声ソース、OBS の同時起動。',
     'Nimmt nur das DBD-Fenster auf. DBD muss auf „Fenster-Vollbild“ stehen.':
         'DBD のウィンドウだけを録画します。DBD は「ウィンドウフルスクリーン」にしてください。',
     'Während einer Aufnahme lässt sich das nicht umstellen.':
@@ -7554,6 +7554,22 @@ T = {
         'F8 は直前の数秒を MP4 として「Clips」フォルダーに保存します – 映像は再エンコードせず、数秒で終わります。トラック 1 は下で選んだ音声ミックス（どのプレーヤーでも再生可）、その後ろに選んだソースが個別に入り、クリップエディターで使えます。そのため DBD の実行中は Fog Scout が録画フォルダーに書き込み続け、不要な分は自動で削除します。ラウンド録画のマークもこれまでどおり F8 で付きます。',
     'PC-Ton':
         'PC の音声',
+    'Der Ton von DBD fehlt in der Aufnahme: Windows gibt ihn nicht her. Etwas anderes nimmt Fog Scout dafür nicht auf.':
+        '録画に DBD の音が入っていません：Windows から取得できません。Fog Scout が代わりに別の音を録音することはありません。',
+    'Nur der Ton von Dead by Daylight.':
+        'Dead by Daylight の音だけです。',
+    'Nur der Ton von Dead by Daylight, ohne Musik, Browser und andere Programme. Ersetzt „PC-Ton“.':
+        'Dead by Daylight の音だけで、音楽、ブラウザ、ほかのプログラムは入りません。「PC の音声」の代わりになります。',
+    'Nur der Ton von DBD':
+        'DBD の音だけ',
+    'Windows nimmt dann nur den Ton von Dead by Daylight auf. Musik, Browser und andere Programme fehlen, „PC-Ton“ geht dafür aus.':
+        'Windows は Dead by Daylight の音だけを録音します。音楽、ブラウザ、ほかのプログラムの音は入らず、「PC の音声」はオフになります。',
+    'Dafür nennt Fog Scout Windows die Prozessnummer hinter dem DBD-Fenster. Es benutzt sie nur für den Ton, nur während es aufnimmt oder die letzten Sekunden mitlaufen, und speichert sie nirgends. Das Spiel wird dabei weder geöffnet noch ausgelesen oder verändert.':
+        'そのために Fog Scout は、DBD のウィンドウのプロセス番号を Windows に伝えます。使うのは音声のためだけ、録画中または直前の数秒を保持している間だけで、どこにも保存しません。ゲームを開いたり、読み取ったり、変更したりすることはありません。',
+    'Der Hersteller von Dead by Daylight hat das weder geprüft noch ausdrücklich erlaubt.':
+        'Dead by Daylight の開発元はこれを確認しておらず、明示的に許可してもいません。',
+    'Gerade läuft eine Aufnahme: In ihr fehlt ab jetzt der Ton des Spiels. Besser nach der Runde umstellen.':
+        '現在録画中です：この録画には、これ以降ゲームの音が入りません。ラウンドが終わってから切り替えることをおすすめします。',
     'Alles, was dein PC abspielt, ohne die Discord-App. Auch Musik, Browser und andere Sprachprogramme.':
         'PC で再生されるすべての音声（Discord アプリを除く）。音楽、ブラウザー、その他の通話プログラムも含まれます。',
     'Discord-Sprachchat. Aus = der Clip hat keinen Discord-Ton.':
@@ -7564,8 +7580,8 @@ T = {
         'この録画では無音：{names}。',
     'Welche Tonspur was enthält, ist hier nicht bekannt. Zu hören ist die erste.':
         'どの音声トラックに何が入っているか分かりません。聞こえるのは 1 つ目のトラックです。',
-    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln: Fog Scout nimmt Spiel und Hintergrund zusammen als PC-Ton auf. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
-        '選んだ音声ソースはどれもこの録画に単独では入っていません：Fog Scout はゲームとバックグラウンドをまとめて PC の音声として録音します。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
+    'keine der gewählten Tonquellen gibt es in dieser Aufnahme einzeln, zum Beispiel weil sie den PC-Ton statt „DBD“ hat. Ohne das Häkchen „Nur den hörbaren Ton hochladen“ geht sie mit allen Tonspuren hoch':
+        '選んだ音声ソースはどれもこの録画に単独では入っていません（たとえば「DBD」ではなく PC の音声が入っているため）。「聞こえる音声だけをアップロード」のチェックを外すと、すべての音声トラックごとアップロードされます',
     'Der Sofort-Clip ist stumm: Keine der dafür gewählten Tonquellen gibt es in dieser Aufnahme einzeln.':
         'インスタントクリップは無音です：選んだ音声ソースはどれもこの録画に単独では入っていません。',
     'Diese Aufnahme lässt sich nicht pausieren.':

@@ -10,7 +10,7 @@ from fogscout import config, obsrec, ownrec
 import test_uimodel
 
 app_root = test_uimodel.app_root
-KEYS = {"rec_source": "obs", "rec_own_told": False, "rec_own_pc": True, "rec_own_mic_id": "", "rec_own_mic_name": "",
+KEYS = {"rec_source": "obs", "rec_own_told": False, "rec_own_pc": True, "rec_own_dbd": False, "rec_own_mic_id": "", "rec_own_mic_name": "",
         "rec_own_discord": False, "rec_own_mic": False, "rec_own_clip_pc": None}
 CHOSEN = {"rec_source": "own", "rec_own_told": True}
 
@@ -153,9 +153,9 @@ def test_clips_and_uploads_take_the_sound_of_the_pc_only_when_it_was_chosen_for_
     every = {"rec_clip_sources": list(obsrec.SOURCES)}
     for own_pc in (None, False, 1):
         chosen = obsrec.clip_choice({**every, "rec_own_clip_pc": own_pc})
-        assert chosen == obsrec.SOURCES and obsrec.chosen_for(chosen, True) == ("discord", "mic") and obsrec.chosen_for(chosen, False) == obsrec.SOURCES
+        assert chosen == obsrec.SOURCES and obsrec.chosen_for(chosen, True) == ("dbd", "discord", "mic") and obsrec.chosen_for(chosen, False) == obsrec.SOURCES
     chosen = obsrec.clip_choice({"rec_clip_sources": ["mic"], "rec_own_clip_pc": True})
-    assert obsrec.chosen_for(chosen, True) == ("dbd", "mic", "other") and obsrec.chosen_for(chosen, False) == ("mic",)
+    assert obsrec.chosen_for(chosen, True) == ("pc", "mic") and obsrec.chosen_for(chosen, False) == ("mic",)
     assert obsrec.clip_choice({}) == ()
 
 
@@ -218,7 +218,7 @@ def test_what_is_said_before_it_is_switched_on_and_what_that_changes(start, clip
     before = copy.deepcopy(app.settings.data)
     _pick(app, "own")
     text = _asked(app)[1]
-    for words in ("auch Musik", "Nur den Ton des Spiels aufzunehmen geht nicht", "Discord im Browser, TeamSpeak", "alle im Gespräch einverstanden", "strafbar",
+    for words in ("auch Musik", "Nur den Ton des Spiels nimmt es auf, wenn du", "Discord im Browser, TeamSpeak", "alle im Gespräch einverstanden", "strafbar",
                   "„Fenster-Vollbild“", "bis rund 3,3 GB", "Aufnahmeordner", "löscht", "Die Videos bleiben in deinem Ordner"):
         assert words in text, words
     assert ("Für Clips hattest du nur den Spielton gewählt" in text) is more
@@ -316,7 +316,7 @@ def test_the_box_of_the_page_itself_goes_back_to_obs(start):
 ONLY_OBS = {"rec_link_hint", "rec_obs_start", "rec_scenes", "rec_scene_lobby", "rec_scene_match", "rec_scenes_hint", "rec_buffer", "rec_window",
             "rec_overlay", "rec_ov_hint", "rec_ov_map", "rec_audio", "rec_audio_dbd", "rec_audio_discord", "rec_audio_desktop", "rec_audio_mic", "rec_tracks",
             "rec_tracks_hint", "rec_clip_dbd", "rec_clip_other"}
-ONLY_OWN = {"rec_own_pc", "rec_own_discord", "rec_own_mic", "rec_own_device", "rec_own_hint", "rec_own_picture", "rec_own_clip_pc", "rec_source_hint"}
+ONLY_OWN = {"rec_own_pc", "rec_own_dbd", "rec_own_discord", "rec_own_mic", "rec_own_device", "rec_own_hint", "rec_own_picture", "rec_own_clip_pc", "rec_source_hint"}
 BOTH = {"rec_source", "rec_on", "rec_dir", "rec_limit", "rec_early", "rec_tail", "rec_pre", "rec_merge", "rec_instant", "rec_clip", "rec_clip_discord",
         "rec_clip_mic", "rec_autosave", "rec_farming", "rec_text"}
 
@@ -517,3 +517,59 @@ def test_the_note_is_there_in_every_language(lang, monkeypatch):
     assert len(other) == len(german) == 6 and not set(other) & set(german)
     assert "Discord" in other[1] and "TeamSpeak" in other[1] and "F8" in other[3] and "YouTube" in other[4]
     assert "3,3" in other[3] or "3.3" in other[3]
+
+
+# ---- FSC-0141: the game's sound alone
+def _dbd(app, on):
+    app.rec_own_vars["dbd"].set(on)
+    app._rec_own_changed("dbd")
+    app._qt_refresh(force=True)
+
+
+def test_the_games_sound_is_off_until_what_it_means_was_read(start):
+    app = start(**CHOSEN)
+    _dbd(app, True)
+    title, text = app._qt_question[:2]
+    assert title == "Nur der Ton von DBD" and "Prozessnummer" in text and "weder geprüft noch ausdrücklich erlaubt" in text and "Gerade läuft" not in text
+    assert not app.rec_own_vars["dbd"].get() and app.settings["rec_own_dbd"] is False and app.recorder._source._chosen() == ("pc",)
+    app._qt_answer(False)
+    app._poll()
+    assert app.settings["rec_own_dbd"] is False and app.rec_own_vars["pc"].get() and app.recorder._source._chosen() == ("pc",)
+    _dbd(app, True)
+    app._qt_answer(True)
+    app._poll()
+    assert app.settings["rec_own_dbd"] is True and app.settings["rec_own_pc"] is False and app.recorder._source._chosen() == ("dbd",)
+    assert app.rec_own_vars["dbd"].get() and not app.rec_own_vars["pc"].get()
+
+
+def test_the_games_sound_and_the_pcs_take_turns(start):
+    app = start(**CHOSEN, rec_own_dbd=True, rec_own_pc=True, rec_own_mic=True)                 # a file somebody wrote by hand
+    assert app.recorder._source._chosen() == ("dbd", "mic") and not app.rec_own_vars["pc"].get()
+    _dbd(app, False)
+    assert app.recorder._source._chosen() == ("mic",)                                          # the PC's does not come back unseen
+    app.rec_own_vars["pc"].set(True)
+    app._rec_own_changed("pc")
+    assert app._qt_question is None and app.settings["rec_own_dbd"] is False and app.recorder._source._chosen() == ("pc", "mic")
+    app.settings.set("rec_own_dbd", False)
+    _dbd(app, False)
+    assert app.recorder._source._chosen() == ("pc", "mic")                                     # off is off, and asks nothing
+
+
+def test_within_a_recording_it_is_said_what_changing_over_costs(start, monkeypatch):
+    app = start(**CHOSEN)
+    monkeypatch.setattr(type(app.recorder), "held", property(lambda self: True))
+    _dbd(app, True)
+    assert "Gerade läuft eine Aufnahme" in app._qt_question[1]
+
+
+def test_clips_have_the_switch_of_what_is_recorded(start):
+    app = start(**CHOSEN)
+    seen = _seen(app, tab=_rec_tab())
+    assert "rec_own_clip_pc" in seen and "rec_clip_dbd" not in seen
+    app = start(**CHOSEN, rec_own_dbd=True)
+    seen = _seen(app, tab=_rec_tab())
+    assert "rec_clip_dbd" in seen and not {"rec_own_clip_pc", "rec_clip_other"} & seen
+
+
+def test_a_backup_does_not_switch_the_games_sound_on(tmp_path):
+    assert "rec_own_dbd" in config.OWN_KEYS and config.DEFAULTS["rec_own_dbd"] is False
